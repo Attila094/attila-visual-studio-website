@@ -12,9 +12,12 @@ import {
 import type { ArchSequence } from '@/content/architectureProjects';
 
 /**
- * How far the scene is held still while its animation is drawn out, in pixels
- * of scroll. Ninety frames over this distance is about twelve pixels a frame —
- * slow enough to read as drawing, fast enough that nobody has to wheel at it.
+ * How far a scene is held still while its animation is drawn out, in pixels
+ * of scroll, where the animation does not ask for a distance of its own.
+ * Ninety frames over this distance is about twelve pixels a frame — slow
+ * enough to read as drawing, fast enough that nobody has to wheel at it.
+ *
+ * A sequence may override it: see `scrub` on ArchSequence.
  */
 const SCRUB = 900;
 
@@ -49,10 +52,13 @@ const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
  */
 export function ScrubScene({
   stick,
+  scrub = SCRUB,
   children,
 }: {
   /** Where the content parks — the foot of this section's bar in the stack. */
   stick: number;
+  /** How long the pin lasts, in pixels of scroll. Defaults to `SCRUB`. */
+  scrub?: number;
   children: (progress: MotionValue<number>) => ReactNode;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -60,7 +66,7 @@ export function ScrubScene({
 
   useEffect(() => {
     let raf = 0;
-    const span = LEAD + SCRUB;
+    const span = LEAD + scrub;
 
     const update = () => {
       raf = 0;
@@ -81,14 +87,14 @@ export function ScrubScene({
       window.removeEventListener('resize', onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [progress, stick]);
+  }, [progress, stick, scrub]);
 
   return (
     <div ref={wrap}>
       <div className="sticky" style={{ top: stick }}>
         {children(progress)}
       </div>
-      <div aria-hidden style={{ height: SCRUB }} />
+      <div aria-hidden style={{ height: scrub }} />
     </div>
   );
 }

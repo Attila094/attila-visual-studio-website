@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, useReducedMotion, type MotionValue } from 'framer-motion';
@@ -13,6 +13,7 @@ import {
   type ArchVideo,
 } from '@/content/architectureProjects';
 import { FrameSequence, ScrubScene, Staged } from './ScrubScene';
+import { Gallery } from './Gallery';
 import { shouldBypassOptimizer } from '@/lib/image';
 import { projectLayoutId } from '@/lib/motion';
 import { WORK_HREF } from '@/lib/anchors';
@@ -137,7 +138,7 @@ type SectionProps = {
 /**
  * The six sections, each one wrapping the rest of the page.
  *
- * A sticky element can never leave its own parent, so six sections side by side
+ * A sticky element can never leave its own parent, so five sections side by side
  * would each pin their bar and then have it shoved back off the top by the
  * section below — the bars would take turns rather than pile up. Nesting makes
  * every section's box run to the foot of the document, which is what lets its
@@ -146,7 +147,7 @@ type SectionProps = {
  * Built from the inside out, so the order here is the order down the page.
  */
 function SectionStack({ project }: { project: ArchProject }) {
-  const parts = [Leiras, Helyszin, Beepites, Tomegformalas, Rajzok, Latvanyok];
+  const parts = [Leiras, Koncepcio, Rajzok, Anyaghasznalat, Latvanyok];
   return (
     <>
       {parts.reduceRight<ReactNode>(
@@ -464,7 +465,7 @@ function Leiras({ project, index, children }: SectionProps) {
   );
 }
 
-/* ── 02 Helyszín ───────────────────────────────────────────────────────────
+/* ── 02 Koncepció ───────────────────────────────────────────────────────────
    The map holds the left three columns; "Település" sits out in the fifth and
    the concept note in the fourth.
 
@@ -477,13 +478,13 @@ function Leiras({ project, index, children }: SectionProps) {
    the note arrives beside it as it does, and the pin drops on the town last.
    Where it has not, the row is the plate the design calls for and the note
    arrives as it is scrolled to, as everywhere else. */
-function Helyszin({ project, index, children }: SectionProps) {
-  const sequence = project.sequences?.helyszin;
-  const notes = project.notes?.helyszin;
+function Koncepcio({ project, index, children }: SectionProps) {
+  const sequence = project.sequences?.koncepcio;
+  const notes = project.notes?.koncepcio;
 
   if (!sequence) {
     return (
-      <StackSection id="helyszin" n={2} index={index} rest={children}>
+      <StackSection id="koncepcio" n={2} index={index} rest={children}>
         <Rise delay={BODY_DELAY} className={COL_1_3}>
           <Plate ratio="aspect-[16/10]">Placeholder for scrollable animation</Plate>
         </Rise>
@@ -495,8 +496,8 @@ function Helyszin({ project, index, children }: SectionProps) {
   }
 
   return (
-    <StackSection id="helyszin" n={2} index={index} rest={children} bare>
-      <ScrubScene stick={stickUnder(index)}>
+    <StackSection id="koncepcio" n={2} index={index} rest={children} bare>
+      <ScrubScene stick={stickUnder(index)} scrub={sequence.scrub}>
         {(progress) => (
           <div className={`${GRID} pb-16 pt-6`}>
             <div className={COL_1_3}>
@@ -516,61 +517,35 @@ function Helyszin({ project, index, children }: SectionProps) {
   );
 }
 
-/* ── 03 Beépítés Beépítés ───────────────────────────────────────────────────────────
-   The plate steps right into columns two to four; the fifth carries the note
-   and, beneath it, the meta table again.
-
-   Where the project has an animation for this section the row parks under the
-   stack and the scroll plays it — the site plan unrolls and the maquette comes
-   up off it — with the note and the table arriving beside it as it builds.
-   Where it has not, the row is the plate the design calls for. */
-function Beepites({ project, index, children }: SectionProps) {
-  const sequence = project.sequences?.beepites;
-  const note = project.notes?.beepites?.[0];
-
-  if (!sequence) {
-    return (
-      <StackSection id="beepites" n={3} index={index} rest={children}>
-        <Rise delay={BODY_DELAY} className={COL_2_4}>
-          <Plate ratio="aspect-[16/10]">Placeholder for scrollable animation</Plate>
-        </Rise>
-        <div className={`${COL_5} space-y-8`}>
-          <Notes note={note} fallbackHeading="Beépítési koncepció" cue={nth(1)} />
-          <MetaTable project={project} cue={nth(3)} />
-        </div>
-      </StackSection>
-    );
-  }
-
+/* ── 03 Rajzok ──────────────────────────────────────────────────────────────
+   A note in the first column, the carousel across two to four, a second note
+   out in the fifth. */
+function Rajzok({ project, index, children }: SectionProps) {
   return (
-    <StackSection id="beepites" n={3} index={index} rest={children} bare>
-      <ScrubScene stick={stickUnder(index)}>
-        {(progress) => (
-          <div className={`${GRID} pb-16 pt-6`}>
-            <div className={COL_2_4}>
-              <FrameSequence sequence={sequence} progress={progress} />
-            </div>
-            <div className={`${COL_5} space-y-8`}>
-              <Notes
-                note={note}
-                fallbackHeading="Beépítési koncepció"
-                cue={sceneCue(progress, 0.18)}
-              />
-              <MetaTable project={project} cue={sceneCue(progress, 0.5)} />
-            </div>
-          </div>
+    <StackSection id="rajzok" n={3} index={index} rest={children}>
+      <div className={COL_1}>
+        <Notes note={project.notes?.rajzok?.[0]} fallbackHeading="Rajzok" cue={nth(1)} />
+      </div>
+      <Rise delay={BODY_DELAY} className={COL_2_4}>
+        {project.media?.rajzok?.length ? (
+          <Gallery images={project.media.rajzok} />
+        ) : (
+          <Plate ratio="aspect-[16/9]">Placeholder for image or video</Plate>
         )}
-      </ScrubScene>
+      </Rise>
+      <div className={COL_5}>
+        <Notes note={project.notes?.rajzok?.[1]} fallbackHeading="Rajzok" cue={nth(3)} />
+      </div>
     </StackSection>
   );
 }
 
-/* ── 04 Tömegformálás ──────────────────────────────────────────────────────
+/* ── 04 Anyaghasználat ──────────────────────────────────────────────────────
    Back to the left: the plate on columns one and two with a justified
    paragraph under it, and a note in each of the third and fourth. */
-function Tomegformalas({ project, index, children }: SectionProps) {
+function Anyaghasznalat({ project, index, children }: SectionProps) {
   return (
-    <StackSection id="tomegformalas" n={4} index={index} rest={children}>
+    <StackSection id="anyaghasznalat" n={4} index={index} rest={children}>
       <div className={COL_1_2}>
         <Rise delay={BODY_DELAY}>
           <Plate ratio="aspect-[4/3]">Placeholder for scrollable animation</Plate>
@@ -581,46 +556,31 @@ function Tomegformalas({ project, index, children }: SectionProps) {
       </div>
       <div className={COL_3}>
         <Notes
-          note={project.notes?.tomegformalas?.[0]}
-          fallbackHeading="Beépítési koncepció"
+          note={project.notes?.anyaghasznalat?.[0]}
+          fallbackHeading="Anyaghasználat"
           cue={nth(2)}
         />
       </div>
       <div className={COL_4}>
-        <Notes note={project.notes?.tomegformalas?.[1]} fallbackHeading="Beépítési koncepció" cue={nth(4)} />
+        <Notes note={project.notes?.anyaghasznalat?.[1]} fallbackHeading="Anyaghasználat" cue={nth(4)} />
       </div>
     </StackSection>
   );
 }
 
-/* ── 05 Rajzok ─────────────────────────────────────────────────────────────
-   A note in the first column, the carousel across two to four, a second note
-   out in the fifth. */
-function Rajzok({ project, index, children }: SectionProps) {
-  return (
-    <StackSection id="rajzok" n={5} index={index} rest={children}>
-      <div className={COL_1}>
-        <Notes note={project.notes?.rajzok?.[0]} fallbackHeading="Beépítési koncepció" cue={nth(1)} />
-      </div>
-      <Rise delay={BODY_DELAY} className={COL_2_4}>
-        <Carousel images={project.media?.rajzok} alt={project.alt} ratio="aspect-[16/9]" />
-      </Rise>
-      <div className={COL_5}>
-        <Notes note={project.notes?.rajzok?.[1]} fallbackHeading="Beépítési koncepció" cue={nth(3)} />
-      </div>
-    </StackSection>
-  );
-}
-
-/* ── 06 Látványok ──────────────────────────────────────────────────────────
+/* ── 05 Látványok ───────────────────────────────────────────────────────────
    The widest plate on the page — four columns — with the closing paragraph
    ranged under its left edge. */
 function Latvanyok({ project, index, children }: SectionProps) {
   return (
-    <StackSection id="latvanyok" n={6} index={index} rest={children}>
+    <StackSection id="latvanyok" n={5} index={index} rest={children}>
       <div className={COL_1_4}>
         <Rise delay={BODY_DELAY}>
-          <Carousel images={project.media?.latvanyok} alt={project.alt} ratio="aspect-[2/1]" />
+          {project.media?.latvanyok?.length ? (
+            <Gallery images={project.media.latvanyok} />
+          ) : (
+            <Plate ratio="aspect-[2/1]">Placeholder for image or video</Plate>
+          )}
         </Rise>
         <div className="mt-4 max-w-xl text-justify">
           <Body text={project.description} cue={nth(1)} />
@@ -679,58 +639,6 @@ function PlateLabel({ children }: { children: ReactNode }) {
  * between — controls over a single picture, or over a placeholder, are a
  * promise the page cannot keep.
  */
-function Carousel({
-  images,
-  alt,
-  ratio,
-}: {
-  images?: string[];
-  alt: string;
-  ratio: string;
-}) {
-  const [i, setI] = useState(0);
-  const list = images ?? [];
-  const step = (d: number) => setI((v) => (v + d + list.length) % list.length);
-
-  if (list.length === 0) return <Plate ratio={ratio}>Placeholder for image or video</Plate>;
-
-  return (
-    <div>
-      <div className={`relative w-full ${ratio} overflow-hidden bg-white/[0.08]`}>
-        <Image
-          key={list[i]}
-          src={list[i]}
-          alt={alt}
-          fill
-          sizes="(min-width: 768px) 60vw, 100vw"
-          unoptimized={shouldBypassOptimizer(list[i])}
-          className="object-cover"
-        />
-      </div>
-      {list.length > 1 && (
-        <div className="mt-3 flex justify-end gap-6">
-          <button
-            type="button"
-            onClick={() => step(-1)}
-            aria-label="Előző kép"
-            className="text-xl text-white/70 transition-transform hover:-translate-x-0.5 hover:text-white"
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            onClick={() => step(1)}
-            aria-label="Következő kép"
-            className="text-xl text-white/70 transition-transform hover:translate-x-0.5 hover:text-white"
-          >
-            →
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /**
  * One of a section's note columns: a heading and the paragraph under it — or
  * the plain admission that the paragraph is not written yet.

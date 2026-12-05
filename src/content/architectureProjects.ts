@@ -19,17 +19,20 @@
 export type ArchSection = 'epiteszet' | 'belsoepiteszet';
 
 /**
- * The six numbered sections every project page is laid out in, in order. They
- * are fixed rather than per-project: the template draws the same six headings
+ * The five numbered sections every project page is laid out in, in order. They
+ * are fixed rather than per-project: the template draws the same five headings
  * down the first column whatever the project has to put in them, which is what
  * makes one page recognisable as the same thing as the next.
+ *
+ * The id is the anchor in the URL and the key a project files its material
+ * under, so it is kept in step with the heading above it rather than left as
+ * whatever the slot was first called.
  */
 export const ARCH_SECTIONS = [
   'leiras',
-  'helyszin',
-  'beepites',
-  'tomegformalas',
+  'koncepcio',
   'rajzok',
+  'anyaghasznalat',
   'latvanyok',
 ] as const;
 
@@ -38,14 +41,13 @@ export type ArchSectionId = (typeof ARCH_SECTIONS)[number];
 /** What each one is called on the page and in the jump strip above it. */
 export const ARCH_SECTION_LABELS: Record<ArchSectionId, string> = {
   leiras: 'Leírás',
-  helyszin: 'Helyszín',
-  beepites: 'Beépítés',
-  tomegformalas: 'Tömegformálás',
+  koncepcio: 'Koncepció',
   rajzok: 'Rajzok',
+  anyaghasznalat: 'Anyaghasználat',
   latvanyok: 'Látványok',
 };
 
-/** One titled paragraph inside a section — "Település", "Beépítési koncepció". */
+/** One titled paragraph inside a section — "Település", "Anyaghasználat". */
 export interface ArchNote {
   heading?: string;
   /** One paragraph, or several — each brought in on its own beat. */
@@ -71,6 +73,16 @@ export interface ArchSequence {
   width: number;
   height: number;
   alt: string;
+  /**
+   * How far the scene is held still while the scroll plays it, in pixels.
+   *
+   * It belongs to the animation rather than to the page, because how long a
+   * drawing wants to be read is a property of the drawing: a map that places a
+   * village is taken in at a glance, while a plan walked from the state a flat
+   * was found in to the one it was designed into is a sequence of states a
+   * reader needs time to compare. Left out, the scene takes the default.
+   */
+  scrub?: number;
 }
 
 /**
@@ -151,9 +163,12 @@ export interface ArchProject {
    * later column without having to invent the ones before it.
    */
   notes?: Partial<Record<ArchSectionId, (ArchNote | undefined)[]>>;
-  /** Stills for a section's plates, and for the strip under the hero. Where a
-   *  section has none, the template draws the placeholder the design calls for. */
-  media?: Partial<Record<ArchSectionId, string[]>>;
+  /** Pictures for a section's own gallery. Where a section has none, the
+   *  template draws the placeholder the design calls for. They carry their
+   *  size for the same reason the band's do: the box can be the right shape
+   *  before the file lands, and a picture opened full screen is asked for at
+   *  the size the screen will actually paint it. */
+  media?: Partial<Record<ArchSectionId, ArchImage[]>>;
   /** A scrubbed line animation for a section, in place of its plate. */
   sequences?: Partial<Record<ArchSectionId, ArchSequence>>;
   /**
@@ -232,37 +247,20 @@ const EPITESZET: ArchProject[] = [
     // the pin dropping on Rád. 90 frames, keyed white-on-nothing.
     notes: {
       // 02's one note column: "Település", out in the fifth beside the map.
-      helyszin: [
+      koncepcio: [
         {
           body:
             'Rád egy nyugodt, közel kétezer fős község Pest vármegyében, a Váci járásban, a Cserhát és a Gödöllői-dombság találkozásánál, Váctól alig néhány kilométerre. Az Árpád-kor óta lakott település legismertebb látnivalói közé tartozik a 18. századi barokk római katolikus templom és a késő barokk-copf stílusú Muslay-kúria, amelyeket lankás, erdős és kirándulásra is alkalmas dombvidéki környezet vesz körül. Falusias hangulata és a fővároshoz való közelsége miatt ma is kedvelt, csendes lakó- és pihenőhely.',
         },
       ],
-      // 03's one note column: "Beépítési koncepció", in the fifth beside the
-      // maquette, with the meta table under it.
-      beepites: [
-        {
-          body: [
-            'A telek egy rendkívül nagy kiterjedésű, közel 100 méter hosszúsággal és 10 méter szélességgel és emellett jelentős szintkülönbséggel is rendelkezik. A jellemzően kialakult beépítési mód az utcában a telkek alsó részében történik. A telkek hátsó, nagy lejtéssel rendelkező része jellemzően nem kerül beépítésre.',
-            'A környezetbe illeszkedést figyelembe véve az épület a telek alsó részén került elhelyezésre, igazodva a szabályozási kötöttségekre és a telek szintemelkedésére.',
-          ],
-        },
-      ],
     },
     sequences: {
-      helyszin: {
+      koncepcio: {
         dir: `${ARCH}/epiteszet/rad-line`,
         frames: 90,
         width: 1500,
         height: 1036,
         alt: 'Magyarország körvonala, rajta Rád elhelyezkedése',
-      },
-      beepites: {
-        dir: `${ARCH}/epiteszet/rad-site`,
-        frames: 121,
-        width: 1504,
-        height: 1504,
-        alt: 'A telepítési terv kigurul, és a makett házai, fái és a tereplépcső kiemelkednek belőle',
       },
     },
     // The project folder's own renders, outside first and then through the
@@ -325,6 +323,30 @@ const EPITESZET: ArchProject[] = [
 ];
 
 /** "Belsőépítészet", in the order the menu lists it. */
+/**
+ * The Újpest flat's own renders, in the order it is walked: in along the
+ * corridor, then the living room, the dining table and the kitchen it all
+ * opens onto. The cover render is not among them — it is already the tile the
+ * page is opened from.
+ *
+ * One list, used twice: as the band under the hero and as 05's gallery. A
+ * picture that leaves the folder leaves both, and neither can drift from the
+ * other.
+ */
+const UJPEST_STILLS: ArchImage[] = [
+    ujpestStill('corridor-01-1', 960, 1280, 'A belső folyosó ajtósorral, a végén ablakfénnyel'),
+    ujpestStill('corridor-00-1', 960, 1280, 'Boltíves átjáró az étkező felé, mellette növénymintás falfestés'),
+    ujpestStill('corridor-02-2', 960, 1280, 'Boltíves átjáró a nappalira, kör alakú függesztékkel és ívelt kanapéval'),
+    ujpestStill('nappali-07-2', 960, 1280, 'A nappali a boltíves átjáró felé nézve, kör alakú csillárral'),
+    ujpestStill('nappali-06-3', 960, 1280, 'A nappali ívelt kanapéja és dohányzóasztalai a szőnyegen'),
+    ujpestStill('table-01-1', 960, 1280, 'Kör alakú étkezőasztal kárpitozott székekkel, háttérben a márványfal'),
+    ujpestStill('table-02-1', 960, 1280, 'Az étkezőasztal a másik oldalról, sötét falikép előtt'),
+    ujpestStill('etkezo', 1920, 2560, 'Az étkező kerek szőnyegen, mögötte a nappali és a konyha'),
+    ujpestStill('island-01-0', 960, 1280, 'A márvány konyhasziget főzőlappal, mögötte a mintás fal'),
+    ujpestStill('kitchen-shot', 960, 1280, 'A konyha az étkező felől, ablakfényben'),
+    ujpestStill('kitchen-00-1', 960, 1280, 'A konyha púderrózsaszín bútorzata és a három függesztett lámpa'),
+];
+
 const BELSOEPITESZET: ArchProject[] = [
   {
     slug: 'belsoepiteszet-ujpest',
@@ -353,31 +375,26 @@ const BELSOEPITESZET: ArchProject[] = [
     // out are cropped off too: a film may open and close on black, but a
     // scrubbed one would then arrive empty and leave empty.
     sequences: {
-      helyszin: {
+      koncepcio: {
         dir: `${ARCH}/belsoepiteszet/ujpest-line`,
-        frames: 113,
+        frames: 195,
+        // Ten times the default: the plan is not one drawing but a walk
+        // through half a dozen states of the same flat, and at a screen's
+        // worth of scroll a thumb flings past the lot of them in one gesture.
+        //
+        // The frames behind it are sampled by how much the drawing changes
+        // rather than by the clock, because the film holds still between its
+        // states. Sampled evenly, a fifth of this scroll would be spent on a
+        // picture that is not moving; sampled by change, every frame of the
+        // folder earns its place and the transitions get the most of them.
+        scrub: 9000,
         width: 1500,
         height: 1433,
         alt: 'A lakás alaprajza a meglévő állapotból a bontáson át a tervezett állapotig, publikus, átmeneti és privát terekre bontva',
       },
     },
-    // The project folder's own renders, in the order the flat is walked: in
-    // along the corridor, then the living room, the dining table and the
-    // kitchen it all opens onto. The cover render is not among them — it is
-    // already the tile this page was opened from.
-    strip: [
-      ujpestStill('corridor-01-1', 960, 1280, 'A belső folyosó ajtósorral, a végén ablakfénnyel'),
-      ujpestStill('corridor-00-1', 960, 1280, 'Boltíves átjáró az étkező felé, mellette növénymintás falfestés'),
-      ujpestStill('corridor-02-2', 960, 1280, 'Boltíves átjáró a nappalira, kör alakú függesztékkel és ívelt kanapéval'),
-      ujpestStill('nappali-07-2', 960, 1280, 'A nappali a boltíves átjáró felé nézve, kör alakú csillárral'),
-      ujpestStill('nappali-06-3', 960, 1280, 'A nappali ívelt kanapéja és dohányzóasztalai a szőnyegen'),
-      ujpestStill('table-01-1', 960, 1280, 'Kör alakú étkezőasztal kárpitozott székekkel, háttérben a márványfal'),
-      ujpestStill('table-02-1', 960, 1280, 'Az étkezőasztal a másik oldalról, sötét falikép előtt'),
-      ujpestStill('etkezo', 1920, 2560, 'Az étkező kerek szőnyegen, mögötte a nappali és a konyha'),
-      ujpestStill('island-01-0', 960, 1280, 'A márvány konyhasziget főzőlappal, mögötte a mintás fal'),
-      ujpestStill('kitchen-shot', 960, 1280, 'A konyha az étkező felől, ablakfényben'),
-      ujpestStill('kitchen-00-1', 960, 1280, 'A konyha púderrózsaszín bútorzata és a három függesztett lámpa'),
-    ],
+    strip: UJPEST_STILLS,
+    media: { latvanyok: UJPEST_STILLS },
   },
   {
     slug: 'belsoepiteszet-pecs-rokus',
