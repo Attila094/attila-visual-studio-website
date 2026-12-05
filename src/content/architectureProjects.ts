@@ -185,18 +185,23 @@ const coverOf = (file: string, width: number, height: number): ArchCover => ({
 });
 
 /**
- * A still from the Rád house, named after the file it came from so that a
- * picture on the page can always be traced back to the render it was made
- * from. Every one of them is the original render's own resolution, re-encoded
- * to WebP — what reaches a visitor is whatever size Next's optimiser decides
- * the band needs, which is a fraction of it.
+ * Stills from one project's own folder, each named after the file it came from
+ * so that a picture on the page can always be traced back to the render it was
+ * made from. Every one of them is the original render's own resolution,
+ * re-encoded to WebP — what reaches a visitor is whatever size Next's
+ * optimiser decides the band needs, which is a fraction of it.
  */
-const radStill = (file: string, width: number, height: number, alt: string): ArchImage => ({
-  src: `${ARCH}/epiteszet/rad/${file}.webp`,
-  width,
-  height,
-  alt,
-});
+const stillsFrom =
+  (dir: string) =>
+  (file: string, width: number, height: number, alt: string): ArchImage => ({
+    src: `${ARCH}/${dir}/${file}.webp`,
+    width,
+    height,
+    alt,
+  });
+
+const radStill = stillsFrom('epiteszet/rad');
+const ujpestStill = stillsFrom('belsoepiteszet/ujpest');
 
 /**
  * "Építészet", in the order the menu lists it.
@@ -328,7 +333,51 @@ const BELSOEPITESZET: ArchProject[] = [
     title: 'Újpest',
     location: 'Budapest — Újpest',
     cover: coverOf('belsoepiteszet/ujpest', 1800, 2400),
+    // "01_Ujpest_film.mp4" from the project's video folder, re-encoded for the
+    // web (264 MB -> 14 MB) and stripped of its soundtrack: the hero plays
+    // muted, so the audio track was only weight. The picture is 3:4 portrait,
+    // so the wide hero shows a band through its middle.
+    video: {
+      src: `${ARCH}/belsoepiteszet/ujpest-film.mp4`,
+      poster: `${ARCH}/belsoepiteszet/ujpest-film-poster.webp`,
+      width: 960,
+      height: 1280,
+    },
     alt: 'Újpesti belsőépítészeti látványterv',
+    // "Ujpest line-animation.mov" from the project folder: the flat's plan
+    // walked from the state it was found in, through the demolition, to the
+    // designed layout and its public / transitional / private zones. The
+    // source is a 2000 square with the drawing in the middle of it; the dead
+    // black around the drawing is cropped off here, so the plan fills its
+    // column instead of floating in a field of nothing. Its fade in and fade
+    // out are cropped off too: a film may open and close on black, but a
+    // scrubbed one would then arrive empty and leave empty.
+    sequences: {
+      helyszin: {
+        dir: `${ARCH}/belsoepiteszet/ujpest-line`,
+        frames: 113,
+        width: 1500,
+        height: 1433,
+        alt: 'A lakás alaprajza a meglévő állapotból a bontáson át a tervezett állapotig, publikus, átmeneti és privát terekre bontva',
+      },
+    },
+    // The project folder's own renders, in the order the flat is walked: in
+    // along the corridor, then the living room, the dining table and the
+    // kitchen it all opens onto. The cover render is not among them — it is
+    // already the tile this page was opened from.
+    strip: [
+      ujpestStill('corridor-01-1', 960, 1280, 'A belső folyosó ajtósorral, a végén ablakfénnyel'),
+      ujpestStill('corridor-00-1', 960, 1280, 'Boltíves átjáró az étkező felé, mellette növénymintás falfestés'),
+      ujpestStill('corridor-02-2', 960, 1280, 'Boltíves átjáró a nappalira, kör alakú függesztékkel és ívelt kanapéval'),
+      ujpestStill('nappali-07-2', 960, 1280, 'A nappali a boltíves átjáró felé nézve, kör alakú csillárral'),
+      ujpestStill('nappali-06-3', 960, 1280, 'A nappali ívelt kanapéja és dohányzóasztalai a szőnyegen'),
+      ujpestStill('table-01-1', 960, 1280, 'Kör alakú étkezőasztal kárpitozott székekkel, háttérben a márványfal'),
+      ujpestStill('table-02-1', 960, 1280, 'Az étkezőasztal a másik oldalról, sötét falikép előtt'),
+      ujpestStill('etkezo', 1920, 2560, 'Az étkező kerek szőnyegen, mögötte a nappali és a konyha'),
+      ujpestStill('island-01-0', 960, 1280, 'A márvány konyhasziget főzőlappal, mögötte a mintás fal'),
+      ujpestStill('kitchen-shot', 960, 1280, 'A konyha az étkező felől, ablakfényben'),
+      ujpestStill('kitchen-00-1', 960, 1280, 'A konyha púderrózsaszín bútorzata és a három függesztett lámpa'),
+    ],
   },
   {
     slug: 'belsoepiteszet-pecs-rokus',
