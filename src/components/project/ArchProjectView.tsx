@@ -466,8 +466,8 @@ function Leiras({ project, index, children }: SectionProps) {
 }
 
 /* ── 02 Koncepció ───────────────────────────────────────────────────────────
-   The map holds the left three columns; "Település" sits out in the fifth and
-   the concept note in the fourth.
+   The map holds the left three columns; "Település" sits out in the fifth,
+   where the project names one, and the concept note in the fourth.
 
    The fourth column is left empty on purpose: the row is the map and the town
    beside it, and a second heading in between was only ever a placeholder with
@@ -503,13 +503,19 @@ function Koncepcio({ project, index, children }: SectionProps) {
             <div className={COL_1_3}>
               <FrameSequence sequence={sequence} progress={progress} />
             </div>
-            <div className={COL_5}>
-              <Notes
-                note={notes?.[0]}
-                fallbackHeading="Település"
-                cue={sceneCue(progress, 0.32)}
-              />
-            </div>
+            {/* The town only takes the fifth column when there is a town to
+                name. Rád's map is a country with a pin in it and wants the
+                note beside it; Ujpest's drawing is the flat itself, and an
+                empty heading next to it was a column of nothing. */}
+            {notes?.[0] && (
+              <div className={COL_5}>
+                <Notes
+                  note={notes[0]}
+                  fallbackHeading="Település"
+                  cue={sceneCue(progress, 0.32)}
+                />
+              </div>
+            )}
           </div>
         )}
       </ScrubScene>
