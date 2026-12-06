@@ -37,6 +37,8 @@ export const COL_1_2 = 'md:col-span-2 md:col-start-1';
 export const COL_1_3 = 'md:col-span-3 md:col-start-1';
 export const COL_1_4 = 'md:col-span-4 md:col-start-1';
 export const COL_2_4 = 'md:col-span-3 md:col-start-2';
+/** The whole width, for a block with nothing beside it. */
+export const COL_ALL = 'md:col-span-5 md:col-start-1';
 
 /** The beat between a section's title landing and its body following it. */
 export const BODY_DELAY = 0.12;

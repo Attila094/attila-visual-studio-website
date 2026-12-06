@@ -24,6 +24,7 @@ import {
   COL_1_3,
   COL_1_4,
   COL_2_4,
+  COL_ALL,
   COL_3,
   COL_4,
   COL_5,
@@ -495,22 +496,33 @@ function Koncepcio({ project, index, children }: SectionProps) {
     );
   }
 
+  const town = notes?.[0];
+  const stick = stickUnder(index);
+
   return (
     <StackSection id="koncepcio" n={2} index={index} rest={children} bare>
-      <ScrubScene stick={stickUnder(index)} scrub={sequence.scrub}>
+      <ScrubScene stick={stick} scrub={sequence.scrub}>
         {(progress) => (
-          <div className={`${GRID} pb-16 pt-6`}>
-            <div className={COL_1_3}>
+          <div
+            className={`${GRID} ${town ? 'pb-16 pt-6' : 'content-center'}`}
+            // With nothing beside it the drawing is the only thing in the
+            // section, so it takes the middle of what is left of the window
+            // under the bars rather than the top left of a grid laid out for
+            // a second column. The height is that leftover exactly, and the
+            // canvas's own ceiling is lower still, so it always fits inside.
+            style={town ? undefined : { minHeight: `calc(100vh - ${stick}px)` }}
+          >
+            <div className={town ? COL_1_3 : COL_ALL}>
               <FrameSequence sequence={sequence} progress={progress} />
             </div>
             {/* The town only takes the fifth column when there is a town to
                 name. Rád's map is a country with a pin in it and wants the
                 note beside it; Ujpest's drawing is the flat itself, and an
                 empty heading next to it was a column of nothing. */}
-            {notes?.[0] && (
+            {town && (
               <div className={COL_5}>
                 <Notes
-                  note={notes[0]}
+                  note={town}
                   fallbackHeading="Település"
                   cue={sceneCue(progress, 0.32)}
                 />
@@ -534,7 +546,9 @@ function Rajzok({ project, index, children }: SectionProps) {
       </div>
       <Rise delay={BODY_DELAY} className={COL_2_4}>
         {project.media?.rajzok?.length ? (
-          <Gallery images={project.media.rajzok} />
+          // One sheet at a time: plans and sections are read against each
+          // other, not scanned along a shelf.
+          <Gallery images={project.media.rajzok} one />
         ) : (
           <Plate ratio="aspect-[16/9]">Placeholder for image or video</Plate>
         )}

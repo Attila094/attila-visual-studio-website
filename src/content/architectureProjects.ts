@@ -216,6 +216,7 @@ const stillsFrom =
   });
 
 const radStill = stillsFrom('epiteszet/rad');
+const radDrawing = stillsFrom('epiteszet/rad-rajzok');
 const ujpestStill = stillsFrom('belsoepiteszet/ujpest');
 
 /**
@@ -252,6 +253,21 @@ const EPITESZET: ArchProject[] = [
           body:
             'Rád egy nyugodt, közel kétezer fős község Pest vármegyében, a Váci járásban, a Cserhát és a Gödöllői-dombság találkozásánál, Váctól alig néhány kilométerre. Az Árpád-kor óta lakott település legismertebb látnivalói közé tartozik a 18. századi barokk római katolikus templom és a késő barokk-copf stílusú Muslay-kúria, amelyeket lankás, erdős és kirándulásra is alkalmas dombvidéki környezet vesz körül. Falusias hangulata és a fővároshoz való közelsége miatt ma is kedvelt, csendes lakó- és pihenőhely.',
         },
+      ],
+    },
+    // "*_grafika.png" from the project folder, in the order they are
+    // numbered there: the three plans, then the two sections. They are drawn
+    // light-on-black like the rest of the page, and the two sections keep
+    // their transparency rather than being flattened, so what shows through
+    // behind them is the page's own ink — including in the lightbox, where
+    // the backdrop is not quite the same black.
+    media: {
+      rajzok: [
+        radDrawing('01-fsz', 2400, 1172, 'A földszint alaprajza'),
+        radDrawing('02-emelet', 2400, 1172, 'Az emelet alaprajza'),
+        radDrawing('03-pince', 2400, 1172, 'A pinceszint alaprajza'),
+        radDrawing('04-metszet-1', 1800, 1800, 'Metszet a házon (1)'),
+        radDrawing('05-metszet-2', 1800, 1800, 'Metszet a házon (2)'),
       ],
     },
     sequences: {
@@ -353,8 +369,12 @@ const BELSOEPITESZET: ArchProject[] = [
     section: 'belsoepiteszet',
     name: 'Újpest',
     title: 'Újpest',
-    location: 'Budapest — Újpest',
+    location: 'Budapest — IV. kerület — Újpest',
+    designer: 'The Line Studio',
+    year: '2026',
     cover: coverOf('belsoepiteszet/ujpest', 1800, 2400),
+    description:
+      'Egy 98 m² alapterületű „Kádár-kocka” családi ház belsőépítészeti felújítása neoklasszikus stílusban. Fiatal négytagú család számára került kialakításra egy nagy egybefüggő nappali-konyha-étkező tér, három hálószobával és két fürdőszobával.',
     // "01_Ujpest_film.mp4" from the project's video folder, re-encoded for the
     // web (264 MB -> 14 MB) and stripped of its soundtrack: the hero plays
     // muted, so the audio track was only weight. The picture is 3:4 portrait,

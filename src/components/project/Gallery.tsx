@@ -17,6 +17,12 @@ import { shouldBypassOptimizer } from '@/lib/image';
  * or strand the wide ones in bars. A common HEIGHT is enough to make a row
  * read as a row.
  *
+ * `one` turns it into the other kind of slider: one picture filling the
+ * column at a time, the next one a drag away. Drawings want that — a plan and
+ * a section are read one at a time and compared with the one before, not
+ * grazed along a shelf — and because the sheets are not all the same shape,
+ * each is CONTAINED in a common box rather than cropped to fill it.
+ *
  * Dragging is the same trick the band under the hero uses: the row is an
  * ordinary overflow-x element, so touch and trackpad scroll it natively, and
  * the pointer handlers only add mouse-dragging on top of that. The one thing
@@ -24,10 +30,51 @@ import { shouldBypassOptimizer } from '@/lib/image';
  * was a drag or a click — otherwise every drag that ends over a picture would
  * also open it.
  */
-export function Gallery({ images }: { images: ArchImage[] }) {
+export function Gallery({ images, one = false }: { images: ArchImage[]; one?: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const drag = useRef({ down: false, startX: 0, startScroll: 0, moved: 0 });
   const [open, setOpen] = useState<number | null>(null);
+  const [at, setAt] = useState(0);
+
+  /**
+   * Which slide is under the middle of the scroller, and where the scroll
+   * would have to be for it to sit there exactly.
+   *
+   * Measured off the rectangles rather than `offsetLeft`, which is counted
+   * from the nearest POSITIONED ancestor — here the section, not the row —
+   * and so would put every slide a couple of hundred pixels to the right of
+   * where it is, settling the drag on the wrong sheet.
+   */
+  const nearest = useCallback(() => {
+    const el = row.current;
+    if (!el) return { index: 0, left: 0 };
+    const base = el.getBoundingClientRect().left - el.scrollLeft;
+    const mid = el.scrollLeft + el.clientWidth / 2;
+    let best = { index: 0, left: 0 };
+    let gap = Infinity;
+    [...el.children].forEach((child, index) => {
+      const r = child.getBoundingClientRect();
+      const left = r.left - base;
+      const d = Math.abs(left + r.width / 2 - mid);
+      if (d < gap) {
+        gap = d;
+        best = { index, left: left - (el.clientWidth - r.width) / 2 };
+      }
+    });
+    return best;
+  }, []);
+
+  const release = useCallback(() => {
+    const el = row.current;
+    if (!el || !drag.current.down) return;
+    drag.current.down = false;
+    if (!one) return;
+    // Snapping was turned off for the drag — see below — so the slide has to
+    // be put back on its mark by hand before snapping is handed back.
+    const { left } = nearest();
+    el.style.scrollSnapType = '';
+    el.scrollTo({ left, behavior: 'smooth' });
+  }, [one, nearest]);
 
   if (images.length === 0) return null;
 
@@ -44,6 +91,11 @@ export function Gallery({ images }: { images: ArchImage[] }) {
             startScroll: el.scrollLeft,
             moved: 0,
           };
+          // A mandatory snap fights a drag: every `scrollLeft` set below is a
+          // scroll of its own, and the browser pulls each one back to the
+          // nearest mark, so the picture judders instead of following the
+          // hand. Snapping goes off for the gesture and comes back on release.
+          if (one) el.style.scrollSnapType = 'none';
         }}
         onPointerMove={(e) => {
           const el = row.current;
@@ -53,13 +105,12 @@ export function Gallery({ images }: { images: ArchImage[] }) {
           d.moved = Math.max(d.moved, Math.abs(dx));
           el.scrollLeft = d.startScroll - dx;
         }}
-        onPointerUp={() => {
-          drag.current.down = false;
-        }}
-        onPointerLeave={() => {
-          drag.current.down = false;
-        }}
-        className="flex gap-[5px] overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] cursor-grab active:cursor-grabbing [&::-webkit-scrollbar]:hidden"
+        onPointerUp={release}
+        onPointerLeave={release}
+        onScroll={one ? () => setAt(nearest().index) : undefined}
+        className={`flex gap-[5px] overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] cursor-grab active:cursor-grabbing [&::-webkit-scrollbar]:hidden ${
+          one ? 'snap-x snap-mandatory' : ''
+        }`}
       >
         {images.map((img, i) => (
           <button
@@ -71,23 +122,39 @@ export function Gallery({ images }: { images: ArchImage[] }) {
               if (drag.current.moved < 6) setOpen(i);
             }}
             aria-label={`${img.alt} — megnyitás teljes képernyőn`}
-            className="group relative h-[46vh] shrink-0 overflow-hidden bg-white/[0.06] lg:h-[62vh]"
-            style={{ aspectRatio: `${img.width} / ${img.height}` }}
+            className={
+              one
+                ? 'group relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden bg-white/[0.04]'
+                : 'group relative h-[46vh] shrink-0 overflow-hidden bg-white/[0.06] lg:h-[62vh]'
+            }
+            style={one ? undefined : { aspectRatio: `${img.width} / ${img.height}` }}
           >
             <Image
               src={img.src}
               alt={img.alt}
               fill
-              // Tallest box is 62vh; on a tall desktop screen an upright
-              // render in it is around 700px across, and a wide one more.
-              sizes="(min-width: 1024px) 60vh, 46vh"
+              // One-up fills the column it is in, which is three of the page's
+              // five; the row's tallest box is 62vh, and on a tall desktop
+              // screen an upright render in it is around 700px across.
+              sizes={one ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 1024px) 60vh, 46vh'}
               unoptimized={shouldBypassOptimizer(img.src)}
               draggable={false}
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              className={
+                one
+                  ? 'object-contain'
+                  : 'object-cover transition-transform duration-500 group-hover:scale-[1.02]'
+              }
             />
           </button>
         ))}
       </div>
+
+      {/* One at a time hides how many there are, so the count says it. */}
+      {one && images.length > 1 && (
+        <p className="mt-3 text-[11px] tabular-nums uppercase tracking-[0.2em] text-white/40">
+          {String(at + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
+        </p>
+      )}
 
       <AnimatePresence>
         {open !== null && (
