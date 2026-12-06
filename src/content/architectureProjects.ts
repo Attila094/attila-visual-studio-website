@@ -378,16 +378,18 @@ const BELSOEPITESZET: ArchProject[] = [
       koncepcio: {
         dir: `${ARCH}/belsoepiteszet/ujpest-line`,
         frames: 195,
-        // Ten times the default: the plan is not one drawing but a walk
+        // Five times the default: the plan is not one drawing but a walk
         // through half a dozen states of the same flat, and at a screen's
         // worth of scroll a thumb flings past the lot of them in one gesture.
+        // Ten times was the other way round — the states were legible but the
+        // section outstayed its welcome, so this is half of that.
         //
         // The frames behind it are sampled by how much the drawing changes
         // rather than by the clock, because the film holds still between its
         // states. Sampled evenly, a fifth of this scroll would be spent on a
         // picture that is not moving; sampled by change, every frame of the
         // folder earns its place and the transitions get the most of them.
-        scrub: 9000,
+        scrub: 4500,
         width: 1500,
         height: 1433,
         alt: 'A lakás alaprajza a meglévő állapotból a bontáson át a tervezett állapotig, publikus, átmeneti és privát terekre bontva',
