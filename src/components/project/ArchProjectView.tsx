@@ -24,6 +24,7 @@ import {
   COL_1_3,
   COL_1_4,
   COL_2_4,
+  COL_3_5,
   COL_ALL,
   COL_3,
   COL_4,
@@ -480,10 +481,10 @@ function Leiras({ project, index, children }: SectionProps) {
    Where it has not, the row is the plate the design calls for and the note
    arrives as it is scrolled to, as everywhere else. */
 function Koncepcio({ project, index, children }: SectionProps) {
-  const sequence = project.sequences?.koncepcio;
+  const scenes = project.sequences?.koncepcio ?? [];
   const notes = project.notes?.koncepcio;
 
-  if (!sequence) {
+  if (scenes.length === 0) {
     return (
       <StackSection id="koncepcio" n={2} index={index} rest={children}>
         <Rise delay={BODY_DELAY} className={COL_1_3}>
@@ -496,41 +497,61 @@ function Koncepcio({ project, index, children }: SectionProps) {
     );
   }
 
-  const town = notes?.[0];
   const stick = stickUnder(index);
 
   return (
     <StackSection id="koncepcio" n={2} index={index} rest={children} bare>
-      <ScrubScene stick={stick} scrub={sequence.scrub}>
-        {(progress) => (
-          <div
-            className={`${GRID} ${town ? 'pb-16 pt-6' : 'content-center'}`}
-            // With nothing beside it the drawing is the only thing in the
-            // section, so it takes the middle of what is left of the window
-            // under the bars rather than the top left of a grid laid out for
-            // a second column. The height is that leftover exactly, and the
-            // canvas's own ceiling is lower still, so it always fits inside.
-            style={town ? undefined : { minHeight: `calc(100vh - ${stick}px)` }}
-          >
-            <div className={town ? COL_1_3 : COL_ALL}>
-              <FrameSequence sequence={sequence} progress={progress} />
-            </div>
-            {/* The town only takes the fifth column when there is a town to
-                name. Rád's map is a country with a pin in it and wants the
-                note beside it; Ujpest's drawing is the flat itself, and an
-                empty heading next to it was a column of nothing. */}
-            {town && (
-              <div className={COL_5}>
-                <Notes
-                  note={town}
-                  fallbackHeading="Település"
-                  cue={sceneCue(progress, 0.32)}
-                />
+      {/* One scene per animation, one after another: each parks at the same
+          place under the bars, plays out, and is carried up out of the way as
+          the next one rises into it. Each takes the note written for it, and
+          they alternate sides: the first drawing sits left with its note out
+          in the fifth column, the next is the mirror of that. Two scenes
+          parked at the same height with their columns the same way round
+          would read as one scene whose picture changed. */}
+      {scenes.map((sequence, i) => {
+        const note = notes?.[i];
+        const mirrored = i % 2 === 1;
+        return (
+          <ScrubScene key={sequence.dir} stick={stick} scrub={sequence.scrub}>
+            {(progress) => (
+              <div
+                className={`${GRID} ${note ? 'pb-16 pt-6' : 'content-center'}`}
+                // With nothing beside it the drawing is the only thing on
+                // the screen, so it takes the middle of what is left of the
+                // window under the bars rather than the top left of a grid
+                // laid out for a second column. The height is that leftover
+                // exactly, and the canvas's own ceiling is lower still, so
+                // it always fits inside.
+                style={note ? undefined : { minHeight: `calc(100vh - ${stick}px)` }}
+              >
+                <div className={!note ? COL_ALL : mirrored ? COL_3_5 : COL_1_3}>
+                  <FrameSequence sequence={sequence} progress={progress} />
+                </div>
+                {/* A note only takes a column when there is something written
+                    for that scene. Rád's map is a country with a pin in it
+                    and wants its village beside it; Ujpest's drawing is the
+                    flat itself, and an empty heading next to it was a column
+                    of nothing.
+
+                    Its row has to be named when it is to the LEFT of the
+                    drawing: the grid's cursor only ever moves forward, so a
+                    first column asked for after columns three to five have
+                    been taken lands on a second row instead of beside
+                    them. */}
+                {note && (
+                  <div className={mirrored ? `${COL_1} md:row-start-1` : COL_5}>
+                    <Notes
+                      note={note}
+                      fallbackHeading="Település"
+                      cue={sceneCue(progress, 0.32)}
+                    />
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-      </ScrubScene>
+          </ScrubScene>
+        );
+      })}
     </StackSection>
   );
 }
@@ -544,11 +565,14 @@ function Rajzok({ project, index, children }: SectionProps) {
       <div className={COL_1}>
         <Notes note={project.notes?.rajzok?.[0]} fallbackHeading="Rajzok" cue={nth(1)} />
       </div>
-      <Rise delay={BODY_DELAY} className={COL_2_4}>
+      <Rise delay={BODY_DELAY} className={`${COL_2_4} space-y-[5px]`}>
         {project.media?.rajzok?.length ? (
           // One sheet at a time: plans and sections are read against each
-          // other, not scanned along a shelf.
-          <Gallery images={project.media.rajzok} one />
+          // other, not scanned along a shelf. Each group is a slider of its
+          // own, stacked down the column.
+          project.media.rajzok.map((group, i) => (
+            <Gallery key={group[0]?.src ?? i} images={group} one />
+          ))
         ) : (
           <Plate ratio="aspect-[16/9]">Placeholder for image or video</Plate>
         )}
@@ -595,9 +619,11 @@ function Latvanyok({ project, index, children }: SectionProps) {
   return (
     <StackSection id="latvanyok" n={5} index={index} rest={children}>
       <div className={COL_1_4}>
-        <Rise delay={BODY_DELAY}>
+        <Rise delay={BODY_DELAY} className="space-y-[5px]">
           {project.media?.latvanyok?.length ? (
-            <Gallery images={project.media.latvanyok} />
+            project.media.latvanyok.map((group, i) => (
+              <Gallery key={group[0]?.src ?? i} images={group} />
+            ))
           ) : (
             <Plate ratio="aspect-[2/1]">Placeholder for image or video</Plate>
           )}

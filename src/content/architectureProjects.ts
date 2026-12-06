@@ -167,10 +167,15 @@ export interface ArchProject {
    *  template draws the placeholder the design calls for. They carry their
    *  size for the same reason the band's do: the box can be the right shape
    *  before the file lands, and a picture opened full screen is asked for at
-   *  the size the screen will actually paint it. */
-  media?: Partial<Record<ArchSectionId, ArchImage[]>>;
-  /** A scrubbed line animation for a section, in place of its plate. */
-  sequences?: Partial<Record<ArchSectionId, ArchSequence>>;
+   *  the size the screen will actually paint it.
+   *
+   *  A section may hold more than one gallery: each inner list is one slider
+   *  of its own, which is how the drawings are split into the plans and the
+   *  sections rather than run together as a single reel. */
+  media?: Partial<Record<ArchSectionId, ArchImage[][]>>;
+  /** A section's scrubbed line animations, in the order they play: each one
+   *  parks under the stack in turn as the one before it scrolls away. */
+  sequences?: Partial<Record<ArchSectionId, ArchSequence[]>>;
   /**
    * Another project's slug, when this one is a way in to that one rather than
    * a page of its own — the Rád kitchen is a room in the Rád house, not a
@@ -217,7 +222,58 @@ const stillsFrom =
 
 const radStill = stillsFrom('epiteszet/rad');
 const radDrawing = stillsFrom('epiteszet/rad-rajzok');
+/**
+ * Rád's remaining renders, converted straight from today's project folder for
+ * 05 Látványok.
+ *
+ * A folder of their own rather than more files in `rad/`, because the two sets
+ * are numbered by different things. `rad/` is the strip's own selection, made
+ * when the folder held a different set of renders: four of its interiors are
+ * from images no longer there at all, and its `interior-05` is the folder's
+ * `RAD - interior 15`. Here every number is the number on the file it came
+ * from, so `rad-latvanyok/interior-05` is `RAD - interior 05` and nothing
+ * else. Mixing the two into one folder would have meant one name standing for
+ * two different pictures.
+ */
+const radView = stillsFrom('epiteszet/rad-latvanyok');
 const ujpestStill = stillsFrom('belsoepiteszet/ujpest');
+
+/**
+ * Rád's 05 Látványok: every render in the project folder whose name says
+ * `exterior` or `interior`, the outsides first and then the insides, each in
+ * the order its own files are numbered.
+ *
+ * Twenty-two of twenty-three — `RAD - interior 16` is byte for byte the same
+ * file as `09`, and a gallery is no place to show the same picture twice. The
+ * eleven the strip already carries are taken from where they are rather than
+ * converted a second time.
+ */
+const RAD_VIEWS: ArchImage[] = [
+  radStill('exterior-000', 3000, 2250, 'A kivilágított üvegezett oromfal alkonyatkor, lombtalan fák mögött'),
+  radStill('exterior-001-1', 3000, 3000, 'A sötét faburkolatú ház a kert felől, a szomszédos házak előtt'),
+  radStill('exterior-001-2', 3000, 3000, 'A ház oldalnézete a magas fűvel benőtt kert felől'),
+  radStill('exterior-006', 2000, 2000, 'A faburkolatos homlokzat és a bejáratig vezető lépcsős járda'),
+  radStill('exterior-007', 2000, 2000, 'A ház borús téli alkonyatban, csupasz fák között'),
+  radStill('exterior-013', 2000, 2000, 'A ház hosszanti homlokzata a lejtős rét felől'),
+  radStill('interior-00', 1920, 2560, 'Az étkező a sötét burkolatú átjáróból nézve'),
+  radStill('interior-01', 2560, 1920, 'Étkező a konyha felé nézve, lineáris függesztett lámpatesttel'),
+  radStill('interior-02', 1920, 2560, 'A konyhapult és a bárszékek a nappali felől'),
+  radStill('interior-03', 2560, 1920, 'Konyhasziget bárszékekkel és kör alakú páraelszívóval'),
+  radView('interior-04', 1440, 1920, 'Átjáró a nappali felé, a végén a kertre nyíló üvegfallal'),
+  radView('interior-05', 1280, 960, 'A könyvespolcos fal és a bakelitgyűjtemény, háttérben az étkezővel'),
+  radView('interior-06', 1920, 1440, 'A függesztett kandalló és a papírgömb lámpa a fehér téglafal előtt'),
+  radView('interior-07', 1440, 1920, 'Esti nap az osztott üvegfalon, a kandalló és a fa mennyezet mellett'),
+  radView('interior-08', 2800, 2100, 'A nappali a kert üvegfala felé, pihenőszékkel és pálmával'),
+  radView('interior-09', 2800, 2100, 'A nappali mély bőrkanapéja a kandalló és a polcos fal előtt'),
+  radView('interior-10', 1440, 1920, 'Papírgömb lámpa az ülőgarnitúra fölött, mögötte a kertre nyíló üvegfal'),
+  radView('interior-11', 1440, 1920, 'A képernyős polcfal, előtte fonott támlájú szék és az étkezőasztal'),
+  radView('interior-12', 1440, 1920, 'Két fonott szék a kandalló előtt, a gömblámpa fényében'),
+  radView('interior-13', 1440, 1920, 'Közelről a papírgömb lámpa, mögötte a polcos fal és az olvasósarok'),
+  radView('interior-14', 2800, 2100, 'A nappali teljes képe: kanapé, kandalló és a teraszajtó'),
+  // The folder's `15`, under the name the strip gave it. Last, because that
+  // is where its number puts it.
+  radStill('interior-05', 2250, 3000, 'Esti fény a nappali olvasósarkában'),
+];
 
 /**
  * "Építészet", in the order the menu lists it.
@@ -247,11 +303,18 @@ const EPITESZET: ArchProject[] = [
     // "Rad - line.mov" from the project folder: Hungary drawn in outline, with
     // the pin dropping on Rád. 90 frames, keyed white-on-nothing.
     notes: {
-      // 02's one note column: "Település", out in the fifth beside the map.
+      // One note per animation, in the same order: the village beside the
+      // map, then the plot beside the maquette. The second names itself,
+      // since "Település" is the first one's heading and not its own.
       koncepcio: [
         {
           body:
             'Rád egy nyugodt, közel kétezer fős község Pest vármegyében, a Váci járásban, a Cserhát és a Gödöllői-dombság találkozásánál, Váctól alig néhány kilométerre. Az Árpád-kor óta lakott település legismertebb látnivalói közé tartozik a 18. századi barokk római katolikus templom és a késő barokk-copf stílusú Muslay-kúria, amelyeket lankás, erdős és kirándulásra is alkalmas dombvidéki környezet vesz körül. Falusias hangulata és a fővároshoz való közelsége miatt ma is kedvelt, csendes lakó- és pihenőhely.',
+        },
+        {
+          heading: 'Tervezési helyszín',
+          body:
+            'A tervezési terület egy közel 100 méter hosszú és 10 méter szélességgel rendelkező telek. A telek adottsága a domborzat nagymértékű emelkedése. A nagymértékű szintemelkedés következtében a beépítést célszerűen a telek alsó részén alakítottuk ki.',
         },
       ],
     },
@@ -263,21 +326,43 @@ const EPITESZET: ArchProject[] = [
     // the backdrop is not quite the same black.
     media: {
       rajzok: [
-        radDrawing('01-fsz', 2400, 1172, 'A földszint alaprajza'),
-        radDrawing('02-emelet', 2400, 1172, 'Az emelet alaprajza'),
-        radDrawing('03-pince', 2400, 1172, 'A pinceszint alaprajza'),
-        radDrawing('04-metszet-1', 1800, 1800, 'Metszet a házon (1)'),
-        radDrawing('05-metszet-2', 1800, 1800, 'Metszet a házon (2)'),
+        // The three plans in one slider, the two sections in a second:
+        // different drawings, different shapes, read apart.
+        [
+          radDrawing('01-fsz', 2400, 1172, 'A földszint alaprajza'),
+          radDrawing('02-emelet', 2400, 1172, 'Az emelet alaprajza'),
+          radDrawing('03-pince', 2400, 1172, 'A pinceszint alaprajza'),
+        ],
+        [
+          radDrawing('04-metszet-1', 1800, 1800, 'Metszet a házon (1)'),
+          radDrawing('05-metszet-2', 1800, 1800, 'Metszet a házon (2)'),
+        ],
       ],
+      // One row of them, read along like Újpest's: each picture at its own
+      // proportions, any of them opened full screen.
+      latvanyok: [RAD_VIEWS],
     },
+    // Two animations, read in this order: the country with the pin in it,
+    // and then — once that one has been drawn and has scrolled away — the
+    // telepítés maquette from "site animation.mp4", which unrolls the plot
+    // and stands the house up on it.
     sequences: {
-      koncepcio: {
-        dir: `${ARCH}/epiteszet/rad-line`,
-        frames: 90,
-        width: 1500,
-        height: 1036,
-        alt: 'Magyarország körvonala, rajta Rád elhelyezkedése',
-      },
+      koncepcio: [
+        {
+          dir: `${ARCH}/epiteszet/rad-line`,
+          frames: 90,
+          width: 1500,
+          height: 1036,
+          alt: 'Magyarország körvonala, rajta Rád elhelyezkedése',
+        },
+        {
+          dir: `${ARCH}/epiteszet/rad-site`,
+          frames: 121,
+          width: 1504,
+          height: 1504,
+          alt: 'A telepítési terv kigurul, és a makett házai, fái és a tereplépcső kiemelkednek belőle',
+        },
+      ],
     },
     // The project folder's own renders, outside first and then through the
     // house, which is the order anybody walks it in.
@@ -395,8 +480,9 @@ const BELSOEPITESZET: ArchProject[] = [
     // out are cropped off too: a film may open and close on black, but a
     // scrubbed one would then arrive empty and leave empty.
     sequences: {
-      koncepcio: {
-        dir: `${ARCH}/belsoepiteszet/ujpest-line`,
+      koncepcio: [
+        {
+          dir: `${ARCH}/belsoepiteszet/ujpest-line`,
         frames: 195,
         // Five times the default: the plan is not one drawing but a walk
         // through half a dozen states of the same flat, and at a screen's
@@ -412,11 +498,12 @@ const BELSOEPITESZET: ArchProject[] = [
         scrub: 4500,
         width: 1500,
         height: 1433,
-        alt: 'A lakás alaprajza a meglévő állapotból a bontáson át a tervezett állapotig, publikus, átmeneti és privát terekre bontva',
-      },
+          alt: 'A lakás alaprajza a meglévő állapotból a bontáson át a tervezett állapotig, publikus, átmeneti és privát terekre bontva',
+        },
+      ],
     },
     strip: UJPEST_STILLS,
-    media: { latvanyok: UJPEST_STILLS },
+    media: { latvanyok: [UJPEST_STILLS] },
   },
   {
     slug: 'belsoepiteszet-pecs-rokus',
