@@ -14,6 +14,7 @@ import {
 import { logoDockEnd, selectedTile, sequenceFloor } from '@/lib/heroSequenceState';
 import { WORK_ANCHOR } from '@/lib/anchors';
 import { useHeldViewportHeight } from '@/lib/useHeldViewportHeight';
+import { isZoomed, layoutVh, layoutVw } from '@/lib/viewport';
 import {
   captionArrivals,
   captionSpans,
@@ -577,7 +578,7 @@ function PiledCaption({
     lerp(0, rectFor(index, p, geo.current).left, travel(p)),
   );
   const width = useTransform([progress, geoTick], ([p]: number[]) =>
-    lerp(window.innerWidth, rectFor(index, p, geo.current).w, travel(p)),
+    lerp(layoutVw(), rectFor(index, p, geo.current).w, travel(p)),
   );
   const top = useTransform([progress, geoTick], ([p]: number[]) => {
     const g = geo.current;
@@ -814,11 +815,21 @@ export function HeroImageSequence() {
 
     const update = () => {
       raf = 0;
-      const vw = window.innerWidth;
+      // Pinched in, the page is being LOOKED at, not scrolled: on iOS the
+      // scroll position reported while zoomed is where the loupe sits inside
+      // the page, so a pass here would advance the sequence from a number
+      // that has nothing to do with the document — and, worse, could read it
+      // as finished and latch the landing for good. Everything holds exactly
+      // as it was until the fingers come off, and the resize that ends the
+      // zoom brings the next pass.
+      if (isZoomed()) return;
+      // The LAYOUT viewport. `innerWidth` is the visual one on iOS, so a pinch
+      // used to rebuild this whole geometry for a screen 230px wide.
+      const vw = layoutVw();
       // Held, not read fresh: every pixel the phone's bar takes would otherwise
       // re-lay-out the sequence mid-scroll — the big image resizing and the
       // parked row shuffling under your thumb.
-      const vh = heldVhRef.current || window.innerHeight;
+      const vh = heldVhRef.current || layoutVh();
 
       // --- Geometry --------------------------------------------------------
       const logo = document.querySelector<HTMLElement>('[data-hero-logo]');
@@ -1087,6 +1098,10 @@ export function HeroImageSequence() {
       // Asking whether our own DOM is still in the document settles it without
       // betting on the order React runs its teardowns in.
       if (!capProbe.current?.isConnected) return;
+      // The floor means the document's scroll, and while the page is pinched
+      // in that is not what `scrollY` is: panning around a zoomed page would
+      // be hauled back by a clamp aimed at a position the reader is not at.
+      if (isZoomed()) return;
       if (s.done && s.floor > 0 && window.scrollY < s.floor) {
         window.scrollTo(0, s.floor);
         return;
@@ -1139,6 +1154,14 @@ export function HeroImageSequence() {
 
     const onTouchMove = (e: TouchEvent) => {
       if (holding === false) return;
+      // Two fingers are a pinch, not a pull: reading the first of them as a
+      // drag upwards would cancel the zoom itself, since this handler's whole
+      // job is to refuse the gesture. A zoom already underway is let alone for
+      // the same reason.
+      if (e.touches.length > 1 || isZoomed()) {
+        holding = false;
+        return;
+      }
       const t = e.touches[0];
       if (!t) return;
       const dy = t.clientY - startY;
@@ -1162,6 +1185,9 @@ export function HeroImageSequence() {
     // in exactly the same way. A mouse wheel turns this into the wall it
     // already was, one click at a time.
     const onWheel = (e: WheelEvent) => {
+      // ctrl+wheel is the desktop pinch — that gesture is the browser's zoom,
+      // never ours to refuse.
+      if (e.ctrlKey || isZoomed()) return;
       if (e.deltaY < 0 && atFloor()) e.preventDefault();
     };
 
@@ -1191,10 +1217,16 @@ export function HeroImageSequence() {
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', update);
+    // The end of a zoom, named outright. iOS does fire a window resize when a
+    // pinch lets go, but Android does not — nothing there changes except the
+    // visual viewport — and a page that held still for the zoom has to be
+    // told when it is over.
+    window.visualViewport?.addEventListener('resize', onScroll);
     return () => {
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('resize', onScroll);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('wheel', onWheel);

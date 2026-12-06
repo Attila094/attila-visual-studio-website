@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { layoutVh, layoutVw } from './viewport';
+
 /**
  * The viewport height, held still while a phone slides its chrome.
  *
@@ -18,19 +20,26 @@ import { useEffect, useState } from 'react';
  * change of width — a rotation, or a desktop window being dragged — or a change
  * of height too large to be a browser bar.
  *
+ * The LAYOUT viewport, not `innerHeight`: a pinch zoom shrinks what iOS calls
+ * `innerWidth`/`innerHeight` and fires a resize with it, and a width that has
+ * "changed" is exactly the case this hook treats as real. The page would then
+ * be re-held at the height of the loupe — a third of the runway gone from
+ * under a fixed scroll position. The layout viewport does not move when you
+ * zoom, so a pinch now arrives here as no change at all. See `./viewport`.
+ *
  * Returns 0 until mounted; render a `svh` fallback until then.
  */
 export function useHeldViewportHeight(): number {
   const [height, setHeight] = useState(0);
 
   useEffect(() => {
-    let w = window.innerWidth;
-    let h = window.innerHeight;
+    let w = layoutVw();
+    let h = layoutVh();
     setHeight(h);
 
     const onResize = () => {
-      const nextW = window.innerWidth;
-      const nextH = window.innerHeight;
+      const nextW = layoutVw();
+      const nextH = layoutVh();
       // A fifth of the screen: far more than any browser bar, far less than a
       // rotation or a window drag.
       if (nextW !== w || Math.abs(nextH - h) > h * 0.2) {

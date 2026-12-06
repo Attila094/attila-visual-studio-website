@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
 
+import { layoutVh } from '@/lib/viewport';
+
 /** Duration of one automatic image handoff. */
 const STEP_DURATION = 0.9;
 /** Slow-in / slow-out so the scale-up never looks linear. */
@@ -112,8 +114,11 @@ export function usePinnedScrollProgress(
 
     const settled = () => {
       const r = el.getBoundingClientRect();
-      // The container's bottom edge has reached the viewport bottom.
-      return r.bottom <= window.innerHeight + 2 && r.top < window.innerHeight;
+      // The container's bottom edge has reached the viewport bottom. The
+      // layout one — the rect is in its coordinates, so a zoomed `innerHeight`
+      // would be comparing two different pictures of the page.
+      const vh = layoutVh();
+      return r.bottom <= vh + 2 && r.top < vh;
     };
 
     const onWheel = (e: WheelEvent) => {

@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion, type Easing } from 'framer-m
 import { useHeroReveal } from './home/HeroRevealContext';
 import { logoDockEnd } from '@/lib/heroSequenceState';
 import { WORK_HREF } from '@/lib/anchors';
+import { layoutVh } from '@/lib/viewport';
 
 /** The bar on wide screens. CONTACT is not in here — it has its own corner
  *  button on the left, so this slot carries INFO instead. WORK opens the home
@@ -278,7 +279,7 @@ export function BallMenu() {
    * before it has.
    */
   const toSequence = () => {
-    const target = logoDockEnd.get() || window.innerHeight * 0.7;
+    const target = logoDockEnd.get() || layoutVh() * 0.7;
     // Rounded up, so the landing is past the dock rather than a fraction short
     // of it — the sequence gates its first caption on exactly that line.
     window.scrollTo({ top: Math.ceil(target), behavior: reduce ? 'auto' : 'smooth' });

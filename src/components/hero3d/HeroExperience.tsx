@@ -15,6 +15,7 @@ import {
 import { LogoDraw } from './LogoDraw';
 import { logoDockEnd, sequenceFloor } from '@/lib/heroSequenceState';
 import { useHeldViewportHeight } from '@/lib/useHeldViewportHeight';
+import { layoutVh } from '@/lib/viewport';
 
 const bebas = Bebas_Neue({ subsets: ['latin', 'latin-ext'], weight: '400' });
 
@@ -157,7 +158,10 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
   // docked logo lands at the top at the menu bar's height.
   useEffect(() => {
     const measure = () => {
-      const vh = window.innerHeight;
+      // The layout viewport: a pinch zoom changes `innerHeight` on iOS, and
+      // docking the logo against the loupe instead of against the page put it
+      // somewhere the page is not. See `@/lib/viewport`.
+      const vh = layoutVh();
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
       const endScroll = Math.min(vh * 0.7, maxScroll);
       const el = logoRef.current;
