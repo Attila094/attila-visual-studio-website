@@ -585,38 +585,73 @@ function Koncepcio({ project, index, children }: SectionProps) {
    only where one has been written. The drawings are the section; a column of
    "hamarosan" on each side of them was two labels standing guard over
    nothing, and it left the sheets looking pushed off to one side of a page
-   they are in fact in the middle of. */
+   they are in fact in the middle of.
+
+   Where the project has an animation for this section it goes FIRST, parked
+   under the stack with the scroll playing it, and the sheets follow once it
+   has been played out and carried away. The axonometry takes the house
+   apart; the plans and sections are that same house cut flat, and they read
+   as the drawings behind the thing the reader has just watched come apart
+   rather than as a second, unrelated set. It takes the same three middle
+   columns the sheets do, so the two share one edge down the page. */
 function Rajzok({ project, index, children }: SectionProps) {
   const left = project.notes?.rajzok?.[0];
   const right = project.notes?.rajzok?.[1];
+  const scenes = project.sequences?.rajzok ?? [];
+  const stick = stickUnder(index);
+
   return (
-    <StackSection id="rajzok" n={3} index={index} rest={children}>
-      {left && (
-        <div className={COL_1}>
-          <Notes note={left} fallbackHeading="Rajzok" cue={nth(1)} />
-        </div>
-      )}
-      <Rise delay={BODY_DELAY} className={`${COL_2_4} space-y-[5px]`}>
-        {project.media?.rajzok?.length ? (
-          // One sheet at a time: plans and sections are read against each
-          // other, not scanned along a shelf. Each group is a slider of its
-          // own, stacked down the column.
-          //
-          // `blend`, because these are drawings keyed on nothing: white line
-          // work, and in the sections a black poché that is there to be read
-          // as the page rather than as a block sitting on it.
-          project.media.rajzok.map((group, i) => (
-            <Gallery key={group[0]?.src ?? i} images={group} one blend />
-          ))
-        ) : (
-          <Plate ratio="aspect-[16/9]">Placeholder for image or video</Plate>
+    // `bare`: the section lays out a scene and then a grid, so the grid goes
+    // inside it rather than around the lot — a sticky scene wrapped in the
+    // section's own grid row could never park.
+    <StackSection id="rajzok" n={3} index={index} rest={children} bare>
+      {scenes.map((sequence) => (
+        <ScrubScene key={sequence.dir} stick={stick} scrub={sequence.scrub}>
+          {(progress) => (
+            <div
+              className={`${GRID} content-center`}
+              // What the bars leave of the window, exactly — the drawing is
+              // centred in the room it has rather than hung from the top of
+              // it, and the canvas's own ceiling is lower still, so it
+              // always fits inside.
+              style={{ minHeight: `calc(100vh - ${stick}px)` }}
+            >
+              <div className={COL_2_4}>
+                <FrameSequence sequence={sequence} progress={progress} />
+              </div>
+            </div>
+          )}
+        </ScrubScene>
+      ))}
+
+      <div className={`${GRID} pb-16 pt-6`}>
+        {left && (
+          <div className={COL_1}>
+            <Notes note={left} fallbackHeading="Rajzok" cue={nth(1)} />
+          </div>
         )}
-      </Rise>
-      {right && (
-        <div className={COL_5}>
-          <Notes note={right} fallbackHeading="Rajzok" cue={nth(3)} />
-        </div>
-      )}
+        <Rise delay={BODY_DELAY} className={`${COL_2_4} space-y-[5px]`}>
+          {project.media?.rajzok?.length ? (
+            // One sheet at a time: plans and sections are read against each
+            // other, not scanned along a shelf. Each group is a slider of its
+            // own, stacked down the column.
+            //
+            // `blend`, because these are drawings keyed on nothing: white line
+            // work, and in the sections a black poché that is there to be read
+            // as the page rather than as a block sitting on it.
+            project.media.rajzok.map((group, i) => (
+              <Gallery key={group[0]?.src ?? i} images={group} one blend />
+            ))
+          ) : (
+            <Plate ratio="aspect-[16/9]">Placeholder for image or video</Plate>
+          )}
+        </Rise>
+        {right && (
+          <div className={COL_5}>
+            <Notes note={right} fallbackHeading="Rajzok" cue={nth(3)} />
+          </div>
+        )}
+      </div>
     </StackSection>
   );
 }

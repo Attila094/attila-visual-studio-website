@@ -331,28 +331,39 @@ const EPITESZET: ArchProject[] = [
       ],
     },
     // "*_grafika.png" from the project folder, in the order they are
-    // numbered there: the three plans, then the two sections. All five keep
-    // their transparency rather than being flattened onto black, and the
-    // page screens them over its own ink on top of that, so what is dark in
-    // a drawing — the sky behind a section, the poché through a wall — reads
-    // as the page rather than as a block sitting on it.
+    // numbered there: the three plans, then the two sections. All five are
+    // laid onto black rather than kept transparent — black is what the page
+    // screens them over anyway, so the result on screen is identical and the
+    // files are a fraction of the size — and the page screens them, so what
+    // is dark in a drawing — the sky behind a section, the poché through a
+    // wall — reads as the page rather than as a block sitting on it.
     //
-    // Cropped by GROUP, not sheet by sheet: one box around all three plans
-    // and another around both sections. Trimmed individually, the house
-    // would change size and place each time a sheet was dragged past, which
-    // is exactly what a reader comparing them is watching for.
+    // Cropped by GROUP, not sheet by sheet: one box around all three plans,
+    // and for the sections one box the size of the first, with the second cut
+    // from a window that puts the same house on the same pixels — its ridge
+    // sits 131 source pixels higher and 202 further left than the first's.
+    // Trimmed sheet by sheet, the house would change size and place each time
+    // one was dragged past, which is exactly what a reader comparing them is
+    // watching for.
+    //
+    // The second section is also lifted to the first's exposure: it was
+    // exported at about half, its line work peaking at 129 where every other
+    // sheet peaks at 255, and two drawings of one set cannot be two
+    // different greys. A straight gain, so nothing is crushed — but it lifts
+    // the ground hatch with the lines, and a fresh export at full exposure
+    // would be better than any correction here.
     media: {
       rajzok: [
         // The three plans in one slider, the two sections in a second:
         // different drawings, different shapes, read apart.
         [
-          radDrawing('01-fsz', 2400, 1451, 'A földszint alaprajza'),
-          radDrawing('02-emelet', 2400, 1451, 'Az emelet alaprajza'),
-          radDrawing('03-pince', 2400, 1451, 'A pinceszint alaprajza'),
+          radDrawing('01-fsz', 2400, 1470, 'A földszint alaprajza'),
+          radDrawing('02-emelet', 2400, 1470, 'Az emelet alaprajza'),
+          radDrawing('03-pince', 2400, 1470, 'A pinceszint alaprajza'),
         ],
         [
-          radDrawing('04-metszet-1', 1292, 1800, 'Metszet a házon (1)'),
-          radDrawing('05-metszet-2', 1292, 1800, 'Metszet a házon (2)'),
+          radDrawing('04-metszet-1', 1653, 1800, 'Metszet a házon (1)'),
+          radDrawing('05-metszet-2', 1653, 1800, 'Metszet a házon (2)'),
         ],
       ],
       // One row of them, read along like Újpest's: each picture at its own
@@ -398,6 +409,29 @@ const EPITESZET: ArchProject[] = [
             body: 'Az épület telepítése igazodik az utcában kialakult jellemző beépítéshez. A telek oldalhatáron álló beépítésű.',
           },
           alt: 'A telepítési terv kigurul, a makett házai, fái és a tereplépcső kiemelkednek belőle, majd a nézet ráközelít a tervezési területre',
+        },
+      ],
+      // "Rad - axonometry.mov": the house seen in axonometry, pulled apart
+      // floor by floor until the roof, the two storeys and the basement are
+      // standing clear of each other on their dotted lines.
+      //
+      // The clip is 97 frames and only 54 of them move — it opens on the
+      // assembled house for a second and holds on the exploded one for
+      // another, which is what a film needs and a scrub does not. Both holds
+      // are dropped: a scrubbed animation begins where the scroll finds it,
+      // so a run of identical frames at either end is just a stretch of
+      // scroll where nothing happens.
+      //
+      // It leads the section because it is the drawing that explains the
+      // others: the plans and the sections below are the same house cut
+      // flat, and the reader has just watched it come apart.
+      rajzok: [
+        {
+          dir: `${ARCH}/epiteszet/rad-axonometria`,
+          frames: 54,
+          width: 1400,
+          height: 1400,
+          alt: 'A ház axonometriája szintenként szétszedve: a tetőszerkezet, az emelet, a földszint és a pinceszint egymás fölött lebegve',
         },
       ],
     },
