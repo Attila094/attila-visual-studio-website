@@ -70,6 +70,8 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
   const logoRef = useRef<HTMLDivElement>(null);
+  /** The layer the logo rests in the middle of — what it is lifted FROM. */
+  const stageRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ endScroll: 600, yDock: -320, dockScale: 0.2 });
   /** Held, so the backdrop below doesn't resize with a phone's sliding bar. */
   const heldVh = useHeldViewportHeight();
@@ -158,18 +160,22 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
   // docked logo lands at the top at the menu bar's height.
   useEffect(() => {
     const measure = () => {
-      // The layout viewport: a pinch zoom changes `innerHeight` on iOS, and
-      // docking the logo against the loupe instead of against the page put it
-      // somewhere the page is not. See `@/lib/viewport`.
-      const vh = layoutVh();
+      // Held, not live. A phone slides its own chrome away as you scroll down,
+      // and the dock is a distance: measured against a viewport that is
+      // growing under it, the logo is aiming at a line that moved after it set
+      // off. The held height is the same one the backdrop and the stage are
+      // built on, so all three agree however the bar behaves.
+      //
+      // The layout viewport for the first measurement, before the hook has
+      // reported: not `innerHeight`, which is the loupe on a zoomed iOS.
+      const vh = heldVh || layoutVh();
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
       const endScroll = Math.min(vh * 0.7, maxScroll);
       const el = logoRef.current;
-      if (el) {
+      const stage = stageRef.current;
+      if (el && stage) {
         // offsetHeight, not getBoundingClientRect: the rect already carries the
         // dock transform, so measuring it would feed the scale back into itself.
-        // The logo is the only in-flow child of a centred fixed layer, so its
-        // untransformed centre is simply the middle of the viewport.
         const logoH = el.offsetHeight || 1;
         const nav = document.querySelector('nav[aria-label]');
         const navRect = nav?.getBoundingClientRect();
@@ -179,21 +185,54 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
         // Align to the bar's live centre — the pills sit at top-3 on phones and
         // top-5 from `sm` up, so this can't be a constant.
         const targetCenterY = navRect ? navRect.top + pillH / 2 : NAV_TOP + pillH / 2;
-        setDims({ endScroll, yDock: targetCenterY - vh / 2, dockScale });
+        // Where the logo rests, READ rather than assumed. It is the only
+        // in-flow child of the stage, centred in it, so the stage's own middle
+        // is its middle — and the stage is an element with a box, which half a
+        // viewport is not. That assumption is what put the logo below the bar
+        // on a phone: by the time it arrived, the window it had halved was a
+        // browser bar taller than the one it set out from.
+        const stageRect = stage.getBoundingClientRect();
+        const restCenterY = stageRect.top + stageRect.height / 2;
+        setDims({ endScroll, yDock: targetCenterY - restCenterY, dockScale });
       } else {
         setDims((d) => ({ ...d, endScroll }));
       }
     };
     measure();
     const raf = requestAnimationFrame(measure);
-    const t = setTimeout(measure, 500); // re-measure once fonts/nav settle
+    const t = setTimeout(measure, 500);
     window.addEventListener('resize', measure);
+    // A phone's chrome sliding in or out is a visual-viewport resize and often
+    // nothing else, so the window event alone would miss it.
+    window.visualViewport?.addEventListener('resize', measure);
+
+    /**
+     * Measured again whenever what is being measured changes shape.
+     *
+     * The dock is aimed at the pill's line and sized against the pill's
+     * height, and a pill is a word in a webfont. Until that font arrives the
+     * bar is the fallback face's height, which is not the same — and the two
+     * timed re-measurements above are a guess at when it lands. On this
+     * machine the font is cached and they always win; on a phone over a slow
+     * connection they can both go off while the bar is still the wrong size,
+     * and the logo is then aimed at a line that no longer exists. Watching the
+     * elements themselves needs no guess.
+     */
+    const ro = new ResizeObserver(measure);
+    const nav = document.querySelector('nav[aria-label]');
+    if (nav) ro.observe(nav);
+    if (logoRef.current) ro.observe(logoRef.current);
+    if (stageRef.current) ro.observe(stageRef.current);
+    document.fonts?.ready.then(measure).catch(() => {});
+
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(t);
+      ro.disconnect();
       window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [heldVh]);
 
   // rAF smooth scroll back to the top when the docked logo (Home link) is used.
   //
@@ -233,7 +272,17 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
 
       {/* Logo centred; "VISUAL STUDIO" overlaid at the logo's vertical centre.
           On scroll the logo docks to the top as a Home link; the text fades out. */}
-      <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center">
+      {/* The stage the logo rests in the middle of, pinned to the same held
+          height as the backdrop rather than to the live window. `inset-0` on a
+          phone is whatever the browser's chrome leaves at this instant, so the
+          middle of it slid down as the bar rolled away mid-scroll — and the
+          logo, lifted by a distance measured before that, came to rest below
+          the bar instead of on its line. `h-svh` covers the first paint. */}
+      <div
+        ref={stageRef}
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 flex h-svh items-center justify-center"
+        style={heldVh ? { height: heldVh } : undefined}
+      >
         {/* Logo — draws, eases to 15%, then docks up + shrinks on scroll */}
         <motion.div
           style={{ scale, y, pointerEvents: linkPointer, cursor: linkCursor }}
