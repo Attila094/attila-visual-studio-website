@@ -23,6 +23,14 @@ import { shouldBypassOptimizer } from '@/lib/image';
  * grazed along a shelf — and because the sheets are not all the same shape,
  * each is CONTAINED in a common box rather than cropped to fill it.
  *
+ * `blend` is for pictures that are drawn on nothing rather than photographed:
+ * the sheets are white line work, and what is black in them — the sky behind
+ * a section, the poché through a wall — is meant to read as the page itself.
+ * Screening them onto the ink does exactly that: black contributes nothing,
+ * so it disappears, and the lines keep their full strength. The plate behind
+ * them goes with it, since a box drawn around a drawing with no edges is the
+ * one thing left that would say where the file stops.
+ *
  * Dragging is the same trick the band under the hero uses: the row is an
  * ordinary overflow-x element, so touch and trackpad scroll it natively, and
  * the pointer handlers only add mouse-dragging on top of that. The one thing
@@ -30,7 +38,15 @@ import { shouldBypassOptimizer } from '@/lib/image';
  * was a drag or a click — otherwise every drag that ends over a picture would
  * also open it.
  */
-export function Gallery({ images, one = false }: { images: ArchImage[]; one?: boolean }) {
+export function Gallery({
+  images,
+  one = false,
+  blend = false,
+}: {
+  images: ArchImage[];
+  one?: boolean;
+  blend?: boolean;
+}) {
   const row = useRef<HTMLDivElement>(null);
   const drag = useRef({ down: false, startX: 0, startScroll: 0, moved: 0 });
   const [open, setOpen] = useState<number | null>(null);
@@ -124,7 +140,9 @@ export function Gallery({ images, one = false }: { images: ArchImage[]; one?: bo
             aria-label={`${img.alt} — megnyitás teljes képernyőn`}
             className={
               one
-                ? 'group relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden bg-white/[0.04]'
+                ? `group relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden ${
+                    blend ? '' : 'bg-white/[0.04]'
+                  }`
                 : 'group relative h-[46vh] shrink-0 overflow-hidden bg-white/[0.06] lg:h-[62vh]'
             }
             style={one ? undefined : { aspectRatio: `${img.width} / ${img.height}` }}
@@ -141,7 +159,7 @@ export function Gallery({ images, one = false }: { images: ArchImage[]; one?: bo
               draggable={false}
               className={
                 one
-                  ? 'object-contain'
+                  ? `object-contain${blend ? ' mix-blend-screen' : ''}`
                   : 'object-cover transition-transform duration-500 group-hover:scale-[1.02]'
               }
             />
@@ -163,6 +181,7 @@ export function Gallery({ images, one = false }: { images: ArchImage[]; one?: bo
             index={open}
             onIndex={setOpen}
             onClose={() => setOpen(null)}
+            blend={blend}
           />
         )}
       </AnimatePresence>
@@ -185,11 +204,16 @@ function Lightbox({
   index,
   onIndex,
   onClose,
+  blend = false,
 }: {
   images: ArchImage[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
+  /** Screened onto the backdrop, as in the row it was opened from — the
+   *  backdrop here is not quite the page's black, and a drawing that lost its
+   *  background downstairs must not find one again full screen. */
+  blend?: boolean;
 }) {
   const reduce = useReducedMotion();
   const [mounted, setMounted] = useState(false);
@@ -274,7 +298,7 @@ function Lightbox({
           sizes="100vw"
           priority
           unoptimized={shouldBypassOptimizer(img.src)}
-          className="object-contain"
+          className={`object-contain${blend ? ' mix-blend-screen' : ''}`}
         />
       </div>
     </motion.div>,

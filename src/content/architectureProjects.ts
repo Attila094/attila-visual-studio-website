@@ -83,6 +83,18 @@ export interface ArchSequence {
    * reader needs time to compare. Left out, the scene takes the default.
    */
   scrub?: number;
+  /**
+   * A note that is not there when the scene starts and slides up partway
+   * through it.
+   *
+   * It belongs to the animation rather than to the section's list of notes
+   * because what it is tied to is a moment INSIDE the animation — where one
+   * clip was joined to the next, and the drawing stops being one thing and
+   * starts being another. `at` is that moment as a fraction of the scene,
+   * which is a fraction of the frames: the first frame of the second half is
+   * frame n of m, so `at` is (n - 1) / (m - 1).
+   */
+  reveal?: ArchNote & { at: number };
 }
 
 /**
@@ -319,23 +331,28 @@ const EPITESZET: ArchProject[] = [
       ],
     },
     // "*_grafika.png" from the project folder, in the order they are
-    // numbered there: the three plans, then the two sections. They are drawn
-    // light-on-black like the rest of the page, and the two sections keep
-    // their transparency rather than being flattened, so what shows through
-    // behind them is the page's own ink — including in the lightbox, where
-    // the backdrop is not quite the same black.
+    // numbered there: the three plans, then the two sections. All five keep
+    // their transparency rather than being flattened onto black, and the
+    // page screens them over its own ink on top of that, so what is dark in
+    // a drawing — the sky behind a section, the poché through a wall — reads
+    // as the page rather than as a block sitting on it.
+    //
+    // Cropped by GROUP, not sheet by sheet: one box around all three plans
+    // and another around both sections. Trimmed individually, the house
+    // would change size and place each time a sheet was dragged past, which
+    // is exactly what a reader comparing them is watching for.
     media: {
       rajzok: [
         // The three plans in one slider, the two sections in a second:
         // different drawings, different shapes, read apart.
         [
-          radDrawing('01-fsz', 2400, 1172, 'A földszint alaprajza'),
-          radDrawing('02-emelet', 2400, 1172, 'Az emelet alaprajza'),
-          radDrawing('03-pince', 2400, 1172, 'A pinceszint alaprajza'),
+          radDrawing('01-fsz', 2400, 1451, 'A földszint alaprajza'),
+          radDrawing('02-emelet', 2400, 1451, 'Az emelet alaprajza'),
+          radDrawing('03-pince', 2400, 1451, 'A pinceszint alaprajza'),
         ],
         [
-          radDrawing('04-metszet-1', 1800, 1800, 'Metszet a házon (1)'),
-          radDrawing('05-metszet-2', 1800, 1800, 'Metszet a házon (2)'),
+          radDrawing('04-metszet-1', 1292, 1800, 'Metszet a házon (1)'),
+          radDrawing('05-metszet-2', 1292, 1800, 'Metszet a házon (2)'),
         ],
       ],
       // One row of them, read along like Újpest's: each picture at its own
@@ -356,11 +373,31 @@ const EPITESZET: ArchProject[] = [
           alt: 'Magyarország körvonala, rajta Rád elhelyezkedése',
         },
         {
+          // Two clips, read as one: "site animation.mp4" unrolls the plot
+          // (frames 1–121, as it was shot, 24 a second), and "makett_zoom.mp4"
+          // carries straight on from its last frame down into the plot itself
+          // (122–218). The second half is every other frame of its 193: the
+          // close-ups carry foliage that will not compress, and all of them
+          // came to 8.4MB where half of them come to 4.1MB. Half is still a
+          // frame every 15px of scroll, which turns over faster than a screen
+          // refreshes at any ordinary scroll speed.
+          //
+          // Its frames are the 1024 the clip was rendered at rather than the
+          // 1504 of the first half; the canvas is one size and scales what it
+          // is given, and upscaling them on disk would only have cost bytes.
           dir: `${ARCH}/epiteszet/rad-site`,
-          frames: 121,
+          frames: 218,
           width: 1504,
           height: 1504,
-          alt: 'A telepítési terv kigurul, és a makett házai, fái és a tereplépcső kiemelkednek belőle',
+          // Twice the default and a bit: twice the animation.
+          scrub: 2000,
+          // Frame 122 of 218 — where the zoom takes over. See `reveal`.
+          reveal: {
+            at: 121 / 217,
+            heading: 'Tervezési terület',
+            body: 'Az épület telepítése igazodik az utcában kialakult jellemző beépítéshez. A telek oldalhatáron álló beépítésű.',
+          },
+          alt: 'A telepítési terv kigurul, a makett házai, fái és a tereplépcső kiemelkednek belőle, majd a nézet ráközelít a tervezési területre',
         },
       ],
     },

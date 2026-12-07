@@ -24,7 +24,6 @@ import {
   COL_1_3,
   COL_1_4,
   COL_2_4,
-  COL_3_5,
   COL_ALL,
   COL_3,
   COL_4,
@@ -511,20 +510,36 @@ function Koncepcio({ project, index, children }: SectionProps) {
       {scenes.map((sequence, i) => {
         const note = notes?.[i];
         const mirrored = i % 2 === 1;
+        // Centred in what the bars leave of the window, rather than hung from
+        // the top of it: true of a drawing with nothing beside it, and true of
+        // a mirrored one, whose note is a short paragraph out at the left edge
+        // rather than a column the drawing is set against. The first scene
+        // keeps its own placement — the map and its village are read as one
+        // block, and that block starts at the top.
+        const centred = !note || mirrored;
+        // A note the animation brings with it, which arrives at a point
+        // inside the scene rather than at the start of it. It takes the
+        // column the standing note does not, so the drawing keeps the middle
+        // with one of them either side.
+        const reveal = sequence.reveal;
+        const beside = Boolean(note || reveal);
         return (
           <ScrubScene key={sequence.dir} stick={stick} scrub={sequence.scrub}>
             {(progress) => (
               <div
-                className={`${GRID} ${note ? 'pb-16 pt-6' : 'content-center'}`}
-                // With nothing beside it the drawing is the only thing on
-                // the screen, so it takes the middle of what is left of the
-                // window under the bars rather than the top left of a grid
-                // laid out for a second column. The height is that leftover
-                // exactly, and the canvas's own ceiling is lower still, so
-                // it always fits inside.
-                style={note ? undefined : { minHeight: `calc(100vh - ${stick}px)` }}
+                className={`${GRID} ${centred ? 'content-center' : 'pb-16 pt-6'}`}
+                // The height is the leftover under the bars exactly, and the
+                // canvas's own ceiling is lower still, so it always fits
+                // inside. Without it there is nothing for `content-center` to
+                // centre the drawing within.
+                style={centred ? { minHeight: `calc(100vh - ${stick}px)` } : undefined}
               >
-                <div className={!note ? COL_ALL : mirrored ? COL_3_5 : COL_1_3}>
+                {/* Middle three columns when the drawing is centred and has a
+                    note beside it: that span is the page's own centre, so the
+                    drawing sits in the middle of the window with the note out
+                    in the first column rather than being pushed to the right
+                    of it. */}
+                <div className={!beside ? COL_ALL : mirrored ? COL_2_4 : COL_1_3}>
                   <FrameSequence sequence={sequence} progress={progress} />
                 </div>
                 {/* A note only takes a column when there is something written
@@ -547,6 +562,15 @@ function Koncepcio({ project, index, children }: SectionProps) {
                     />
                   </div>
                 )}
+                {reveal && (
+                  <div className={`${mirrored ? COL_5 : COL_1} md:row-start-1`}>
+                    <Notes
+                      note={reveal}
+                      fallbackHeading="Település"
+                      cue={sceneCue(progress, reveal.at)}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </ScrubScene>
@@ -557,29 +581,42 @@ function Koncepcio({ project, index, children }: SectionProps) {
 }
 
 /* ── 03 Rajzok ──────────────────────────────────────────────────────────────
-   A note in the first column, the carousel across two to four, a second note
-   out in the fifth. */
+   The sheets down the middle three columns, and a note either side of them
+   only where one has been written. The drawings are the section; a column of
+   "hamarosan" on each side of them was two labels standing guard over
+   nothing, and it left the sheets looking pushed off to one side of a page
+   they are in fact in the middle of. */
 function Rajzok({ project, index, children }: SectionProps) {
+  const left = project.notes?.rajzok?.[0];
+  const right = project.notes?.rajzok?.[1];
   return (
     <StackSection id="rajzok" n={3} index={index} rest={children}>
-      <div className={COL_1}>
-        <Notes note={project.notes?.rajzok?.[0]} fallbackHeading="Rajzok" cue={nth(1)} />
-      </div>
+      {left && (
+        <div className={COL_1}>
+          <Notes note={left} fallbackHeading="Rajzok" cue={nth(1)} />
+        </div>
+      )}
       <Rise delay={BODY_DELAY} className={`${COL_2_4} space-y-[5px]`}>
         {project.media?.rajzok?.length ? (
           // One sheet at a time: plans and sections are read against each
           // other, not scanned along a shelf. Each group is a slider of its
           // own, stacked down the column.
+          //
+          // `blend`, because these are drawings keyed on nothing: white line
+          // work, and in the sections a black poché that is there to be read
+          // as the page rather than as a block sitting on it.
           project.media.rajzok.map((group, i) => (
-            <Gallery key={group[0]?.src ?? i} images={group} one />
+            <Gallery key={group[0]?.src ?? i} images={group} one blend />
           ))
         ) : (
           <Plate ratio="aspect-[16/9]">Placeholder for image or video</Plate>
         )}
       </Rise>
-      <div className={COL_5}>
-        <Notes note={project.notes?.rajzok?.[1]} fallbackHeading="Rajzok" cue={nth(3)} />
-      </div>
+      {right && (
+        <div className={COL_5}>
+          <Notes note={right} fallbackHeading="Rajzok" cue={nth(3)} />
+        </div>
+      )}
     </StackSection>
   );
 }

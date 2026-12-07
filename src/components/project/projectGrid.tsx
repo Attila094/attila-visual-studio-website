@@ -37,9 +37,6 @@ export const COL_1_2 = 'md:col-span-2 md:col-start-1';
 export const COL_1_3 = 'md:col-span-3 md:col-start-1';
 export const COL_1_4 = 'md:col-span-4 md:col-start-1';
 export const COL_2_4 = 'md:col-span-3 md:col-start-2';
-/** The mirror of COL_1_3: three columns pushed to the right-hand edge, for a
- *  block whose note sits out in the first column instead of the fifth. */
-export const COL_3_5 = 'md:col-span-3 md:col-start-3';
 /** The whole width, for a block with nothing beside it. */
 export const COL_ALL = 'md:col-span-5 md:col-start-1';
 
