@@ -55,7 +55,7 @@ export function ArchProjectView({ project }: { project: ArchProject }) {
   return (
     <article className="bg-ink text-white">
       <Hero project={project} />
-      <SectionNav />
+      <SectionNav project={project} />
       <ImagesBand project={project} />
       <SectionStack project={project} />
     </article>
@@ -185,12 +185,15 @@ function StackSection({
   children,
   rest,
   bare = false,
+  label = ARCH_SECTION_LABELS[id],
 }: {
   id: ArchSectionId;
   n: number;
   index: number;
   children: ReactNode;
   rest: ReactNode;
+  /** The bar's title, where a project names the slot for what it holds. */
+  label?: string;
   /** The section lays out its own body — it has a scene to park, and the grid
    *  belongs inside that rather than around it. */
   bare?: boolean;
@@ -218,7 +221,7 @@ function StackSection({
           className={`${GRID} group h-full items-center transition-colors hover:bg-white/[0.05]`}
         >
           <RiseLine className={COL_TITLE}>
-            <SectionTitle n={n} label={ARCH_SECTION_LABELS[id]} />
+            <SectionTitle n={n} label={label} />
           </RiseLine>
         </a>
       </div>
@@ -228,6 +231,13 @@ function StackSection({
       {rest}
     </section>
   );
+}
+
+/** A section's title for this project. 04 is "Virtuális túra" where the
+ *  project has a 360° tour in it, since that is then all the section holds. */
+function sectionLabel(project: ArchProject, id: ArchSectionId) {
+  if (id === 'anyaghasznalat' && getTour(project.tour)) return 'Virtuális túra';
+  return ARCH_SECTION_LABELS[id];
 }
 
 /** Where a section's body parks: the foot of its own bar in the stack. */
@@ -364,7 +374,7 @@ function HeroFilm({ video, alt }: { video: ArchVideo; alt: string }) {
    Six evenly spread links straight under the hero. A real nav, not a caption
    row: each one takes you to its section, which is the only way a page this
    long is navigable at all. */
-function SectionNav() {
+function SectionNav({ project }: { project: ArchProject }) {
   return (
     <nav aria-label="Szakaszok" className="px-[5px] pt-[5px]">
       <ul className="grid grid-cols-3 gap-[5px] sm:grid-cols-6">
@@ -375,7 +385,7 @@ function SectionNav() {
               className="flex items-baseline gap-2 bg-white/[0.06] px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
             >
               <span className="tabular-nums text-white/40">{String(i + 1).padStart(2, '0')}</span>
-              <span className="truncate">{ARCH_SECTION_LABELS[id]}</span>
+              <span className="truncate">{sectionLabel(project, id)}</span>
             </a>
           </li>
         ))}
@@ -663,15 +673,35 @@ function Rajzok({ project, index, children }: SectionProps) {
    paragraph under it, and a note in each of the third and fourth. */
 function Anyaghasznalat({ project, index, children }: SectionProps) {
   const tour = getTour(project.tour);
+
+  // With a tour, the slot is the tour: the plate takes the middle three
+  // columns on its own, with the description under it and no note columns.
+  if (tour) {
+    return (
+      <StackSection
+        id="anyaghasznalat"
+        n={4}
+        index={index}
+        rest={children}
+        label={sectionLabel(project, 'anyaghasznalat')}
+      >
+        <div className={COL_2_4}>
+          <Rise delay={BODY_DELAY}>
+            <TourEntry tour={tour} />
+          </Rise>
+          <div className="mt-4 text-justify">
+            <Body text={project.description} cue={nth(1)} />
+          </div>
+        </div>
+      </StackSection>
+    );
+  }
+
   return (
     <StackSection id="anyaghasznalat" n={4} index={index} rest={children}>
       <div className={COL_1_2}>
         <Rise delay={BODY_DELAY}>
-          {tour ? (
-            <TourEntry tour={tour} />
-          ) : (
-            <Plate ratio="aspect-[4/3]">Placeholder for scrollable animation</Plate>
-          )}
+          <Plate ratio="aspect-[4/3]">Placeholder for scrollable animation</Plate>
         </Rise>
         <div className="mt-4 text-justify">
           <Body text={project.description} cue={nth(1)} />
