@@ -5,8 +5,10 @@
  * down) and keeps the direction you were facing when it is switched on.
  *
  * Four things are fixed around it rather than inside node_modules (the
- * fourth, "stop-all", is under (1b) below), and one is added: (5), smoothing
- * of the sensor readings, so a held phone does not shake the view.
+ * fourth, "stop-all", is under (1b) below), and two are added: (5), smoothing
+ * of the sensor readings, so a held phone does not shake the view, and (6),
+ * the camera following that smoothing directly, so it comes to rest without
+ * a jump.
  *
  * 1. Drag offset. While motion is on, a touch-drag is turned into a yaw
  *    offset — but the plugin (5.11.5 and still in 5.15) subtracts the current
@@ -20,7 +22,7 @@
  *    Safari may refuse — so the tap handler asks first (see `requestMotionPermission`)
  *    and the plugin's own requests are answered from that result.
  */
-import { Quaternion, type Object3D } from 'three';
+import { Quaternion, Vector3, type Object3D } from 'three';
 import type { Viewer } from '@photo-sphere-viewer/core';
 import type { GyroscopePlugin } from '@photo-sphere-viewer/gyroscope-plugin';
 
@@ -34,13 +36,18 @@ import type { GyroscopePlugin } from '@photo-sphere-viewer/gyroscope-plugin';
  *   ≥ MOVE_DEG behind  → MOVE_TAU:  light damping, a real turn follows at once;
  *   in between, blended.
  *
+ * Two easing stages in a row (each with half the time constant): the same
+ * lag as one, but sensor noise is damped far more, and the view comes to
+ * rest with a soft ease-out instead of a corner.
+ *
  * Done on the quaternion (slerp), so it is the same everywhere on the sphere,
  * straight up and down included. Raise the TAUs for calmer, lower for snappier.
  */
-const STILL_DEG = 0.6;
-const MOVE_DEG = 6;
-const STILL_TAU = 0.22; // seconds
-const MOVE_TAU = 0.045; // seconds
+const STILL_DEG = 1.5;
+const MOVE_DEG = 12;
+const STILL_TAU = 0.5; // seconds
+const MOVE_TAU = 0.12; // seconds
+const UP = new Vector3(0, 1, 0);
 
 type PermissionFn = () => Promise<'granted' | 'denied' | 'default'>;
 
@@ -104,11 +111,18 @@ export function writeMotionPref(v: 'on' | 'off') {
 /** The plugin's private bits we patch. Typed loosely on purpose. */
 type GyroInternals = {
   state: { alphaOffset: number | null };
-  config: { touchmove: boolean };
+  config: { touchmove: boolean; roll: boolean };
   viewer: Viewer;
-  controls?: { screenOrientation: number; object: Object3D; update(): boolean };
+  controls?: {
+    screenOrientation: number;
+    alphaOffset: number;
+    deviceOrientation: unknown;
+    object: Object3D;
+    update(): boolean;
+  };
   isEnabled(): boolean;
   handleEvent(e: Event): void;
+  __onBeforeRender: () => void;
   __requestPermission: () => Promise<boolean>;
   __onBeforeRotate: (e: { position: { yaw: number }; preventDefault(): void }) => void;
 };
@@ -165,7 +179,10 @@ export function setupMotion(viewer: Viewer, gyro: GyroscopePlugin): MotionContro
   // (5) Smoothing, wrapped round the sensor reader the plugin calls once a
   // frame. It rewrites the reader's output quaternion in place, so roll,
   // drag offset and re-facing all pass through it unchanged in kind.
+  const stage1 = new Quaternion();
   const smoothed = new Quaternion();
+  const spin = new Quaternion();
+  let lastOffset = 0;
   let primed = false;
   let lastTime = 0;
   let wrapped = false;
@@ -178,20 +195,65 @@ export function setupMotion(viewer: Viewer, gyro: GyroscopePlugin): MotionContro
       if (!read()) return false;
       const target = controls.object.quaternion;
       const now = performance.now();
+      // A drag or a re-face changes the yaw offset, not the phone: turn the
+      // smoothed state by the same amount so it applies at once, unsmoothed.
+      const offset = controls.alphaOffset ?? 0;
+      if (primed && offset !== lastOffset) {
+        spin.setFromAxisAngle(UP, offset - lastOffset);
+        stage1.premultiply(spin);
+        smoothed.premultiply(spin);
+      }
+      lastOffset = offset;
       if (!primed) {
+        stage1.copy(target);
         smoothed.copy(target);
         primed = true;
       } else {
         const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
         const gap = (smoothed.angleTo(target) * 180) / Math.PI;
-        const k = Math.min(1, Math.max(0, (gap - STILL_DEG) / (MOVE_DEG - STILL_DEG)));
-        const tau = STILL_TAU + (MOVE_TAU - STILL_TAU) * k;
-        smoothed.slerp(target, 1 - Math.exp(-dt / tau));
+        // Smoothstep between the two ends, so the damping itself never
+        // changes abruptly.
+        let k = Math.min(1, Math.max(0, (gap - STILL_DEG) / (MOVE_DEG - STILL_DEG)));
+        k = k * k * (3 - 2 * k);
+        const tau = (STILL_TAU + (MOVE_TAU - STILL_TAU) * k) / 2;
+        const a = 1 - Math.exp(-dt / tau);
+        stage1.slerp(target, a);
+        smoothed.slerp(stage1, a);
         target.copy(smoothed);
       }
       lastTime = now;
       return true;
     };
+  };
+
+  // (6) Hand the smoothed orientation straight to the camera. The plugin
+  // passes it through the viewer's animator instead, which runs at constant
+  // speed, brakes hard near the target and changes speed at 0.57° — the
+  // "jump" when the phone comes to rest, and a source of twitch. The
+  // smoothing above already does the easing, so the camera just follows it.
+  // (`dynamics` is public in the viewer but missing from its typings.)
+  type Setter<T> = { setValue(v: T): void };
+  const dynamics = (viewer as unknown as {
+    dynamics: { position: Setter<{ yaw: number; pitch: number }>; roll: Setter<number> };
+  }).dynamics;
+  const direction = new Vector3();
+  g.__onBeforeRender = function (this: GyroInternals) {
+    const controls = this.controls;
+    if (!this.isEnabled() || !controls?.deviceOrientation) return;
+    if (this.state.alphaOffset === null) {
+      if (controls.update()) {
+        controls.object.getWorldDirection(direction);
+        const s = viewer.dataHelper.vector3ToSphericalCoords(direction);
+        this.state.alphaOffset = s.yaw - viewer.getPosition().yaw;
+      }
+      return;
+    }
+    controls.alphaOffset = this.state.alphaOffset;
+    if (!controls.update()) return;
+    controls.object.getWorldDirection(direction);
+    const s = viewer.dataHelper.vector3ToSphericalCoords(direction);
+    dynamics.position.setValue({ yaw: s.yaw, pitch: -s.pitch });
+    if (this.config.roll) dynamics.roll.setValue(-controls.object.rotation.z);
   };
 
   let listener: ((on: boolean) => void) | null = null;
