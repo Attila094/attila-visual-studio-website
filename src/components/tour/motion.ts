@@ -5,7 +5,8 @@
  * down) and keeps the direction you were facing when it is switched on.
  *
  * Four things are fixed around it rather than inside node_modules (the
- * fourth, "stop-all", is under (1b) below):
+ * fourth, "stop-all", is under (1b) below), and one is added: (5), smoothing
+ * of the sensor readings, so a held phone does not shake the view.
  *
  * 1. Drag offset. While motion is on, a touch-drag is turned into a yaw
  *    offset — but the plugin (5.11.5 and still in 5.15) subtracts the current
@@ -19,8 +20,27 @@
  *    Safari may refuse — so the tap handler asks first (see `requestMotionPermission`)
  *    and the plugin's own requests are answered from that result.
  */
+import { Quaternion, type Object3D } from 'three';
 import type { Viewer } from '@photo-sphere-viewer/core';
 import type { GyroscopePlugin } from '@photo-sphere-viewer/gyroscope-plugin';
+
+/**
+ * Smoothing of the phone's orientation — the cure for shake. Sensors jitter
+ * by a fraction of a degree even in a still hand, and the view used to follow
+ * every bit of it. The orientation is eased towards the sensor reading with a
+ * time constant that depends on how far behind it is:
+ *
+ *   ≤ STILL_DEG behind → STILL_TAU: heavy damping, a held phone holds still;
+ *   ≥ MOVE_DEG behind  → MOVE_TAU:  light damping, a real turn follows at once;
+ *   in between, blended.
+ *
+ * Done on the quaternion (slerp), so it is the same everywhere on the sphere,
+ * straight up and down included. Raise the TAUs for calmer, lower for snappier.
+ */
+const STILL_DEG = 0.6;
+const MOVE_DEG = 6;
+const STILL_TAU = 0.22; // seconds
+const MOVE_TAU = 0.045; // seconds
 
 type PermissionFn = () => Promise<'granted' | 'denied' | 'default'>;
 
@@ -86,7 +106,7 @@ type GyroInternals = {
   state: { alphaOffset: number | null };
   config: { touchmove: boolean };
   viewer: Viewer;
-  controls?: { screenOrientation: number };
+  controls?: { screenOrientation: number; object: Object3D; update(): boolean };
   isEnabled(): boolean;
   handleEvent(e: Event): void;
   __requestPermission: () => Promise<boolean>;
@@ -142,6 +162,38 @@ export function setupMotion(viewer: Viewer, gyro: GyroscopePlugin): MotionContro
   window.addEventListener('orientationchange', onRotate);
   screen.orientation?.addEventListener?.('change', onRotate);
 
+  // (5) Smoothing, wrapped round the sensor reader the plugin calls once a
+  // frame. It rewrites the reader's output quaternion in place, so roll,
+  // drag offset and re-facing all pass through it unchanged in kind.
+  const smoothed = new Quaternion();
+  let primed = false;
+  let lastTime = 0;
+  let wrapped = false;
+  const wrapReader = () => {
+    const controls = g.controls;
+    if (!controls || wrapped) return;
+    wrapped = true;
+    const read = controls.update.bind(controls);
+    controls.update = () => {
+      if (!read()) return false;
+      const target = controls.object.quaternion;
+      const now = performance.now();
+      if (!primed) {
+        smoothed.copy(target);
+        primed = true;
+      } else {
+        const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+        const gap = (smoothed.angleTo(target) * 180) / Math.PI;
+        const k = Math.min(1, Math.max(0, (gap - STILL_DEG) / (MOVE_DEG - STILL_DEG)));
+        const tau = STILL_TAU + (MOVE_TAU - STILL_TAU) * k;
+        smoothed.slerp(target, 1 - Math.exp(-dt / tau));
+        target.copy(smoothed);
+      }
+      lastTime = now;
+      return true;
+    };
+  };
+
   let listener: ((on: boolean) => void) | null = null;
   const onUpdated = (e: Event) => listener?.((e as Event & { gyroscopeEnabled: boolean }).gyroscopeEnabled);
   gyro.addEventListener('gyroscope-updated', onUpdated);
@@ -159,6 +211,8 @@ export function setupMotion(viewer: Viewer, gyro: GyroscopePlugin): MotionContro
       } finally {
         if (original) ctor.requestPermission = original;
       }
+      primed = false; // start from wherever the phone is now
+      wrapReader();
       syncOrientation();
     },
     stop() {
