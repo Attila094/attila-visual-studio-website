@@ -10,9 +10,9 @@
  *          ±180 = its left/right edge.
  *   pitch  0 = the horizon (the image's vertical middle), +90 straight up,
  *          −90 straight down.
- * To read them off a real render, open the tour in `npm run dev`, press the
- * "Koordináták" button in the tour's top bar and click a spot — the yaw and
- * pitch are logged to the console and copied to the clipboard. See README.
+ * To read them off a real render, open the tour in `npm run dev`, press K
+ * and click a spot — the yaw and pitch are logged to the console and copied
+ * to the clipboard. See README.
  *
  * Images are served from /public. Build them with
  *   node scripts/build-tour-images.mjs "<renders folder>" public/<folder>

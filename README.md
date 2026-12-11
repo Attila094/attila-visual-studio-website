@@ -120,9 +120,9 @@ Angles are degrees on the equirectangular image. Yaw `0` is the horizontal
 centre, positive to the right, `±180` the edges. Pitch `0` is the horizon,
 `+90` straight up, `−90` straight down.
 
-The easy way: run `npm run dev`, open the tour, press **Koordináták** in the
-top bar (it only exists in development), and click a spot. The yaw and pitch
-are shown, logged to the console, and copied to the clipboard.
+The easy way: run `npm run dev`, open the tour, press **K** (development
+only), and click a spot. The yaw and pitch are shown, logged to the console,
+and copied to the clipboard. Press K again to stop.
 
 ### Image size and format
 

@@ -322,6 +322,12 @@ export default function TourOverlay({
         else onCloseRef.current();
         return;
       }
+      // Development only: K toggles the yaw/pitch picker used to place hotspots.
+      if (IS_DEV && (e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setPickMode((v) => !v);
+        setPicked(null);
+        return;
+      }
       if (e.key !== 'Tab' || !dialogRef.current) return;
       const focusables = Array.from(
         dialogRef.current.querySelectorAll<HTMLElement>(
@@ -383,21 +389,6 @@ export default function TourOverlay({
           </h2>
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
-          {IS_DEV && (
-            <button
-              type="button"
-              onClick={() => {
-                setPickMode((v) => !v);
-                setPicked(null);
-              }}
-              aria-pressed={pickMode}
-              className={`h-11 rounded-full px-4 text-[10px] uppercase tracking-[0.18em] transition ${
-                pickMode ? 'bg-white text-ink' : 'bg-white/10 text-white/80 hover:bg-white/20'
-              }`}
-            >
-              Koordináták
-            </button>
-          )}
           <button
             ref={closeRef}
             type="button"
@@ -412,7 +403,7 @@ export default function TourOverlay({
 
       {IS_DEV && pickMode && (
         <p className="absolute left-1/2 top-24 z-[95] -translate-x-1/2 rounded-full bg-white px-4 py-2 font-mono text-xs text-ink">
-          {picked ? `${picked} — kimásolva` : 'Kattints egy pontra a yaw/pitch kiírásához'}
+          {picked ? `${picked} — kimásolva` : 'Kattints egy pontra a yaw/pitch kiírásához (K: kilépés)'}
         </p>
       )}
 
