@@ -18,6 +18,27 @@ import { MarkersPlugin, type MarkerConfig } from '@photo-sphere-viewer/markers-p
 import '@photo-sphere-viewer/core/index.css';
 import '@photo-sphere-viewer/markers-plugin/index.css';
 import { sceneImages, type Tour, type TourHotspot, type TourScene } from '@/content/tours';
+import {
+  motionCapable,
+  motionNeedsPermission,
+  readMotionPref,
+  requestMotionPermission,
+  setupMotion,
+  writeMotionPref,
+  type MotionController,
+} from './motion';
+
+const MOTION_DENIED =
+  'A mozgásérzékelő nincs engedélyezve. Töltsd újra az oldalt, koppints a telefon ikonra, és válaszd az „Engedélyezés”-t. Addig húzással nézhetsz körül.';
+const MOTION_UNAVAILABLE = 'Ezen az eszközön nem érhető el a mozgásérzékelő — húzással nézhetsz körül.';
+
+const PHONE_SVG = (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="h-5 w-5">
+    <rect x="8" y="4" width="8" height="16" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M11 17h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M5.2 8.5a7.5 7.5 0 0 0 0 7M18.8 8.5a7.5 7.5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const deg = (r: number) => Math.round(((r * 180) / Math.PI) * 10) / 10;
@@ -89,6 +110,16 @@ export default function TourOverlay({
   const [picked, setPicked] = useState<string | null>(null);
   const pickModeRef = useRef(false);
   pickModeRef.current = pickMode;
+
+  // Motion control (phones and tablets only).
+  const motionRef = useRef<MotionController | null>(null);
+  const [motionAvailable, setMotionAvailable] = useState(false);
+  const [motionOn, setMotionOn] = useState(false);
+  const [motionHint, setMotionHint] = useState(false);
+  const [motionMsg, setMotionMsg] = useState<string | null>(null);
+  /** Covers a scene change while motion is on: the room is swapped and
+   *  re-faced in the dark rather than swinging round in view. */
+  const [blackout, setBlackout] = useState(false);
 
   const reduce =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -215,8 +246,29 @@ export default function TourOverlay({
       busy.current = true;
       setMenuOpen(false);
       const target = sceneOf(to);
+      const motion = motionRef.current;
       try {
         markers.clearMarkers();
+        if (motion?.isOn()) {
+          // With the phone steering, the camera cannot be animated or placed
+          // — the sensors own it. Fade to black, swap the room, shift the
+          // motion offset so you face the room's starting view, fade back.
+          setBlackout(true);
+          await new Promise((r) => setTimeout(r, reduce ? 0 : 220));
+          await viewer.setPanorama(imageOf(target), {
+            zoom: target.view.zoom ?? DEFAULT_ZOOM,
+            transition: false,
+            showLoader: false,
+          });
+          motion.faceYaw(rad(target.view.yaw));
+          await new Promise((r) => setTimeout(r, reduce ? 0 : 120));
+          markers.setMarkers(markersFor(target));
+          setSceneId(target.id);
+          setVariantIdx(variantsRef.current[target.id] ?? 0);
+          paintSquares(target);
+          preloadAround(target);
+          return;
+        }
         // Lean in towards the arrow before the next room fades up — the
         // "zoom-fade" that reads as walking through rather than cutting.
         if (from && !reduce) {
@@ -241,10 +293,48 @@ export default function TourOverlay({
       } finally {
         busy.current = false;
         setProgress(null);
+        setBlackout(false);
       }
     },
     [imageOf, markersFor, paintSquares, preloadAround, reduce, sceneOf],
   );
+
+  // ── Motion control ──────────────────────────────────────────────────────
+  /** Runs from a tap. The permission request must be its first statement —
+   *  before any await — or iOS Safari refuses it. */
+  const enableMotion = useCallback(() => {
+    const permission = requestMotionPermission();
+    setMotionHint(false);
+    void (async () => {
+      const motion = motionRef.current;
+      if (!motion) return;
+      if (!(await permission)) {
+        setMotionMsg(MOTION_DENIED);
+        writeMotionPref('off');
+        return;
+      }
+      try {
+        await motion.start();
+        setMotionMsg(null);
+        writeMotionPref('on');
+      } catch {
+        setMotionMsg(MOTION_UNAVAILABLE);
+        setMotionAvailable(false);
+      }
+    })();
+  }, []);
+
+  const disableMotion = useCallback(() => {
+    motionRef.current?.stop();
+    writeMotionPref('off');
+  }, []);
+
+  // A message is read, then gets out of the way.
+  useEffect(() => {
+    if (!motionMsg) return;
+    const t = setTimeout(() => setMotionMsg(null), 8000);
+    return () => clearTimeout(t);
+  }, [motionMsg]);
   goRef.current = (to, from) => void go(to, from);
 
   // ── The viewer itself ───────────────────────────────────────────────────
@@ -256,8 +346,22 @@ export default function TourOverlay({
     const first = sceneOf(startScene);
     setVariantIdx(variantsRef.current[first.id] ?? 0);
 
+    let cancelled = false;
+    let teardown: (() => void) | undefined;
+    const capable = motionCapable();
+    // The gyroscope plugin is only fetched where it can do something.
+    const gyroModule = capable
+      ? import('@photo-sphere-viewer/gyroscope-plugin').catch(() => null)
+      : Promise.resolve(null);
+
+    void gyroModule.then((mod) => {
+      if (cancelled || !viewerEl.current) return;
+      teardown = build(mod?.GyroscopePlugin ?? null);
+    });
+
+    function build(Gyro: (typeof import('@photo-sphere-viewer/gyroscope-plugin'))['GyroscopePlugin'] | null) {
     const viewer = new Viewer({
-      container: viewerEl.current,
+      container: viewerEl.current!,
       panorama: imageOf(first),
       defaultYaw: rad(first.view.yaw),
       defaultPitch: rad(first.view.pitch),
@@ -270,11 +374,29 @@ export default function TourOverlay({
       mousewheelCtrlKey: false,
       touchmoveTwoFingers: false,
       canvasBackground: '#0a0a0a',
-      plugins: [[MarkersPlugin, { markers: [] }]],
+      plugins: [
+        [MarkersPlugin, { markers: [] }],
+        // touchmove: dragging adds a sideways offset to the phone's direction.
+        // absolutePosition false: start from where you are looking, not north.
+        ...(Gyro
+          ? [[Gyro, { touchmove: true, roll: true, absolutePosition: false, moveMode: 'fast' }] as [
+              typeof Gyro,
+              object,
+            ]]
+          : []),
+      ],
     });
     viewerRef.current = viewer;
     const markers = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
     markersRef.current = markers;
+
+    let motion: MotionController | null = null;
+    if (Gyro) {
+      motion = setupMotion(viewer, viewer.getPlugin(Gyro) as InstanceType<typeof Gyro>);
+      motion.onChange((on) => setMotionOn(on));
+      motionRef.current = motion;
+      setMotionAvailable(true);
+    }
 
     viewer.addEventListener('load-progress', (e) => setProgress(e.progress < 100 ? e.progress : null));
     viewer.addEventListener('panorama-loaded', () => setProgress(null));
@@ -286,6 +408,15 @@ export default function TourOverlay({
         paintSquares(first);
         setProgress(null);
         preloadAround(first);
+        if (motion) {
+          // Remembered "on" turns motion straight back on where the browser
+          // needs no tap for it. Where it does (iOS Safari, and recent
+          // Chrome), the hint comes back instead; a remembered "off" gets
+          // nothing.
+          const pref = readMotionPref();
+          if (pref === 'on' && !motionNeedsPermission()) enableMotion();
+          else if (pref !== 'off') setMotionHint(true);
+        }
       },
       { once: true },
     );
@@ -301,9 +432,17 @@ export default function TourOverlay({
     });
 
     return () => {
-      viewer.destroy();
+      motion?.dispose();
+      viewer.destroy(); // also stops the gyroscope and drops its sensor listeners
       viewerRef.current = null;
       markersRef.current = null;
+      motionRef.current = null;
+    };
+    }
+
+    return () => {
+      cancelled = true;
+      teardown?.();
     };
     // The viewer is built once per opening; scene changes go through `go`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -379,6 +518,12 @@ export default function TourOverlay({
       className="tour-overlay fixed inset-0 z-[90] h-[100dvh] w-screen bg-ink text-white"
     >
       <div ref={viewerEl} className="tour-viewer absolute inset-0" />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-[92] bg-ink transition-opacity duration-200 ${
+          blackout ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
 
       {/* Top bar: where you are, and the way out. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[95] flex items-start justify-between gap-4 bg-gradient-to-b from-black/60 to-transparent p-4 sm:p-6">
@@ -389,6 +534,25 @@ export default function TourOverlay({
           </h2>
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
+          {motionAvailable && (
+            <button
+              type="button"
+              onClick={motionOn ? disableMotion : enableMotion}
+              aria-pressed={motionOn}
+              aria-label={motionOn ? 'Mozgásvezérlés kikapcsolása' : 'Mozgásvezérlés bekapcsolása'}
+              className={`relative grid h-11 w-11 place-items-center rounded-full backdrop-blur-md transition ${
+                motionOn
+                  ? 'bg-white text-ink'
+                  : 'bg-white/10 text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.45)] hover:bg-white/20 hover:text-white'
+              }`}
+            >
+              {PHONE_SVG}
+              {/* Off is struck through, so the state reads without colour too. */}
+              {!motionOn && (
+                <span aria-hidden="true" className="absolute h-px w-6 rotate-45 bg-current" />
+              )}
+            </button>
+          )}
           <button
             ref={closeRef}
             type="button"
@@ -437,7 +601,48 @@ export default function TourOverlay({
 
       {/* Bottom: the variant label and its menu, and a first-time hint. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[95] flex flex-col items-center gap-3 bg-gradient-to-t from-black/60 to-transparent p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
-        {hint && progress === null && (
+        {motionMsg && (
+          <div
+            role="status"
+            className="pointer-events-auto flex max-w-sm items-start gap-3 rounded-2xl bg-black/60 px-4 py-3 text-xs leading-relaxed text-white/90 backdrop-blur-md"
+          >
+            <p>{motionMsg}</p>
+            <button
+              type="button"
+              onClick={() => setMotionMsg(null)}
+              aria-label="Üzenet bezárása"
+              className="-mr-1 shrink-0 text-white/60 hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        {motionHint && !motionMsg && progress === null && (
+          <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black/50 p-1 pl-4 backdrop-blur-md">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-white/85">
+              Mozgasd a telefont a körbenézéshez
+            </span>
+            <button
+              type="button"
+              onClick={enableMotion}
+              className="ml-2 rounded-full bg-white px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-ink"
+            >
+              Bekapcsolás
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMotionHint(false);
+                writeMotionPref('off');
+              }}
+              aria-label="Elrejtés"
+              className="grid h-8 w-8 place-items-center rounded-full text-white/60 hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        {hint && !motionHint && !motionOn && progress === null && (
           <p className="text-[10px] uppercase tracking-[0.25em] text-white/60">
             Húzd a körbenézéshez
           </p>

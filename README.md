@@ -124,6 +124,28 @@ The easy way: run `npm run dev`, open the tour, press **K** (development
 only), and click a spot. The yaw and pitch are shown, logged to the console,
 and copied to the clipboard. Press K again to stop.
 
+### Motion control (phones and tablets)
+
+On touch devices with orientation sensors, the tour's top bar has a phone
+button. On first opening, a hint ("Mozgasd a telefont a körbenézéshez —
+Bekapcsolás") offers to turn it on. With motion on, the view follows the
+phone, dragging adds a sideways offset, and pinch still zooms. Variants keep
+the exact view. Arrows fade through black and face the next room's `view`.
+The on/off choice is remembered for the session (`sessionStorage`
+`tour:motion`). Desktop never loads any of it.
+
+It uses the official `@photo-sphere-viewer/gyroscope-plugin` (5.11.5, pinned
+with the core), lazy-loaded. `src/components/tour/motion.ts` wraps it and
+fixes four things around the plugin: its drag-offset bug, its switching
+itself off on every drag or pinch, landscape on browsers without
+`window.orientation`, and asking iOS for permission outside the tap.
+
+**Sensors only work over HTTPS**, so `http://localhost` on a phone will not
+do. To test on a phone, push a branch: Vercel builds every branch other than
+`main` as a preview with its own HTTPS address, and leaves the live site
+alone. The address is on the branch's commit on GitHub, under the Vercel
+check, or in the Vercel dashboard under Deployments.
+
 ### Image size and format
 
 Deliver panoramas at **4096×2048 WebP** (quality ~82, about 0.4–1.5 MB). 4096

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@photo-sphere-viewer/core": "5.11.5",
+    "@photo-sphere-viewer/gyroscope-plugin": "5.11.5",
     "@photo-sphere-viewer/markers-plugin": "5.11.5",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
