@@ -751,15 +751,12 @@ function Latvanyok({ project, index, children }: SectionProps) {
 function Closing() {
   return (
     <section className={`${GRID} border-t border-white/10 py-14`}>
-      <RiseLine className={COL_TITLE}>
-        <p className="text-sm uppercase tracking-wide text-white/50">Kapcsolat</p>
-      </RiseLine>
-      <RiseLine delay={STEP} className="md:col-span-2 md:col-start-4">
+      <RiseLine className={`${COL_ALL} flex justify-center`}>
         <Link
           href="/contact"
           className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-ink transition-transform duration-300 hover:-translate-y-0.5"
         >
-          Hasonló projektet tervezel? Beszéljünk <span aria-hidden>↗</span>
+          CONTACT <span aria-hidden>↗</span>
         </Link>
       </RiseLine>
     </section>
