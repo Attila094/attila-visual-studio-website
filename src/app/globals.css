@@ -44,3 +44,159 @@ body {
   background: #0a0a0a;
   color: #ffffff;
 }
+
+/* ── 360° tour ───────────────────────────────────────────────────────────────
+   Hotspots are plain buttons positioned by the Photo Sphere Viewer markers
+   plugin (see components/tour/TourOverlay). Glass like the site's pills, a
+   hairline edge, and a slow pulse so they are found without shouting. */
+.tour-viewer .psv-loader-container {
+  display: none; /* the overlay draws its own */
+}
+.tour-hs {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.tour-hs__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(10, 10, 10, 0.35);
+  -webkit-backdrop-filter: blur(6px) saturate(1.4);
+  backdrop-filter: blur(6px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 6px 20px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.25s ease,
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.tour-hs--variant .tour-hs__icon {
+  border-radius: 6px;
+}
+.tour-hs__icon svg {
+  width: 100%;
+  height: 100%;
+}
+/* The pulse: a ring that leaves the icon and fades. */
+.tour-hs__icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+  animation: tour-pulse 2.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes tour-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+.tour-hs:hover .tour-hs__icon,
+.tour-hs:focus-visible .tour-hs__icon,
+.tour-hs--on .tour-hs__icon {
+  background: #fff;
+  color: #0a0a0a;
+}
+.tour-hs:hover .tour-hs__icon,
+.tour-hs:focus-visible .tour-hs__icon {
+  transform: scale(1.08);
+}
+.tour-hs:active .tour-hs__icon {
+  transform: scale(0.94);
+}
+.tour-hs:focus-visible {
+  outline: none;
+}
+.tour-hs:focus-visible .tour-hs__icon {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+.tour-hs__label {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translate(-50%, -4px);
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 9999px;
+  background: rgba(10, 10, 10, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.tour-hs:hover .tour-hs__label,
+.tour-hs:focus-visible .tour-hs__label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* Touch screens have no hover: keep the arrows' names showing. */
+@media (hover: none) {
+  .tour-hs--navigate .tour-hs__label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* The spots on a tour's cover image (components/tour/TourEntry): a ring
+   around the letter already drawn there, pulsing in the page's ink. */
+.tour-entry {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  -webkit-tap-highlight-color: transparent;
+}
+.tour-entry__ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1.5px #0a0a0a;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.tour-entry__ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1.5px #0a0a0a;
+  animation: tour-pulse 2.6s ease-out infinite;
+}
+.tour-entry:hover .tour-entry__ring,
+.tour-entry:focus-visible .tour-entry__ring {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px #0a0a0a, 0 0 0 5px rgba(10, 10, 10, 0.15);
+}
+.tour-entry:focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 2px;
+}

@@ -188,6 +188,9 @@ export interface ArchProject {
   /** A section's scrubbed line animations, in the order they play: each one
    *  parks under the stack in turn as the one before it scrolls away. */
   sequences?: Partial<Record<ArchSectionId, ArchSequence[]>>;
+  /** A 360° tour's id from `content/tours.ts`. Takes the plate in 04
+   *  Anyaghasználat: its cover image there, opening into the tour. */
+  tour?: string;
   /**
    * Another project's slug, when this one is a way in to that one rather than
    * a page of its own — the Rád kitchen is a room in the Rád house, not a
@@ -300,6 +303,9 @@ const EPITESZET: ArchProject[] = [
     designer: 'The Line Studio',
     year: '2026',
     cover: coverOf('epiteszet/rad', 1600, 1600),
+    // The ground floor's 360° tour: the kitchen, and the living room in five
+    // finishes. It lives in 04, where the materials are the subject.
+    tour: 'rad',
     // "RAD - exterior.mov" from the project folder. The picture in it is a
     // 1080 square padded out to 16:9 with black; the padding is cropped away
     // here, so what the page holds is the picture and nothing else.

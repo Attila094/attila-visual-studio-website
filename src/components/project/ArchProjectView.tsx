@@ -14,6 +14,8 @@ import {
 } from '@/content/architectureProjects';
 import { FrameSequence, ScrubScene, Staged } from './ScrubScene';
 import { Gallery } from './Gallery';
+import { TourEntry } from '@/components/tour/TourEntry';
+import { getTour } from '@/content/tours';
 import { shouldBypassOptimizer } from '@/lib/image';
 import { projectLayoutId } from '@/lib/motion';
 import { WORK_HREF } from '@/lib/anchors';
@@ -660,11 +662,16 @@ function Rajzok({ project, index, children }: SectionProps) {
    Back to the left: the plate on columns one and two with a justified
    paragraph under it, and a note in each of the third and fourth. */
 function Anyaghasznalat({ project, index, children }: SectionProps) {
+  const tour = getTour(project.tour);
   return (
     <StackSection id="anyaghasznalat" n={4} index={index} rest={children}>
       <div className={COL_1_2}>
         <Rise delay={BODY_DELAY}>
-          <Plate ratio="aspect-[4/3]">Placeholder for scrollable animation</Plate>
+          {tour ? (
+            <TourEntry tour={tour} />
+          ) : (
+            <Plate ratio="aspect-[4/3]">Placeholder for scrollable animation</Plate>
+          )}
         </Rise>
         <div className="mt-4 text-justify">
           <Body text={project.description} cue={nth(1)} />
