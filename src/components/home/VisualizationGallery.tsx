@@ -27,10 +27,11 @@ const PanoramaSphere = dynamic(
  * made these look soft.
  *
  * Padding is px-6 + p-5 from `sm` up (88px in all) and px-4 + p-3 below it
- * (56px), and the gap between the columns is 12.
+ * (56px), and the gap between the columns is 12. Below `sm` the grid is a
+ * single column, so a closed tile is already the full width there.
  */
 const STILL_SIZES =
-  '(min-width: 1440px) 670px, (min-width: 640px) calc(50vw - 50px), calc(50vw - 34px)';
+  '(min-width: 1440px) 670px, (min-width: 640px) calc(50vw - 50px), calc(100vw - 56px)';
 const STILL_SIZES_OPEN =
   '(min-width: 1440px) 1352px, (min-width: 640px) calc(100vw - 88px), calc(100vw - 56px)';
 
@@ -85,7 +86,17 @@ export function VisualizationGallery() {
     ro.observe(gridEl);
     return () => ro.disconnect();
   }, [gridEl]);
-  const colWidth = gridWidth ? (gridWidth - MASONRY_GAP) / 2 : 0;
+  // One column on a phone, two from `sm` up.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639.98px)');
+    const sync = () => setPhone(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  const cols = phone ? 1 : 2;
+  const colWidth = gridWidth ? (gridWidth - MASONRY_GAP * (cols - 1)) / cols : 0;
 
   // A click anywhere outside the open tile closes it. Clicking another tile
   // fires this first and its own onClick second, so the grid simply switches.
@@ -102,13 +113,15 @@ export function VisualizationGallery() {
     <div className="rounded-3xl bg-[#111111] p-3 ring-1 ring-white/10 sm:p-5">
       {/* Filter bar — the three sets, centred. */}
       <div className="relative mb-4 flex flex-wrap items-center justify-center gap-2">
-        <div className="flex overflow-hidden rounded-full bg-white/10">
+        {/* On a phone the bar takes the panel's width and the three share it
+            evenly, so ANIMATION is never cut off at the right edge. */}
+        <div className="flex w-full overflow-hidden rounded-full bg-white/10 sm:w-auto">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`px-6 py-2 text-xs font-semibold uppercase tracking-widest transition-colors ${
+              className={`flex-1 px-2 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors sm:flex-none sm:px-6 sm:tracking-widest ${
                 filter === f.id ? 'bg-white text-black' : 'text-white/60 hover:text-white'
               }`}
             >
@@ -126,7 +139,7 @@ export function VisualizationGallery() {
           // keeps a tile from being stretched to its row, which would override
           // the aspect ratio.
           style={{ gridAutoRows: '1px', columnGap: MASONRY_GAP, rowGap: 0 }}
-          className="grid grid-cols-2 items-start"
+          className="grid grid-cols-1 items-start sm:grid-cols-2"
         >
           {vizStills.map((still) => {
             const isOpen = open === still.src;
@@ -151,7 +164,7 @@ export function VisualizationGallery() {
                   marginBottom: MASONRY_GAP,
                 }}
                 className={`relative block w-full overflow-hidden bg-white/[0.03] ${
-                  isOpen ? 'col-span-2' : ''
+                  isOpen ? 'sm:col-span-2' : ''
                 }`}
               >
                 <Image
@@ -169,7 +182,7 @@ export function VisualizationGallery() {
       )}
 
       {filter === 'panoramic' && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {vizPanoramas.map((pano) => {
             const isOpen = open === pano.src;
             return (
@@ -178,7 +191,7 @@ export function VisualizationGallery() {
                 layout
                 {...(isOpen ? { 'data-viz-open': true } : {})}
                 transition={morphSpring}
-                className={isOpen ? 'col-span-2' : ''}
+                className={isOpen ? 'sm:col-span-2' : ''}
               >
                 {isOpen ? (
                   // The sphere replaces the flat tile rather than sitting on
@@ -197,7 +210,7 @@ export function VisualizationGallery() {
                       src={pano.poster}
                       alt="360°-os panoráma látványterv"
                       fill
-                      sizes="(min-width: 768px) 30vw, 46vw"
+                      sizes="(min-width: 768px) 30vw, (min-width: 640px) 46vw, 100vw"
                       className="object-cover"
                     />
                     <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 text-[0.6rem] uppercase tracking-[0.3em] text-white/70">
