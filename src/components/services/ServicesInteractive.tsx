@@ -69,6 +69,7 @@ function ServiceCard({
   item,
   number,
   dockRef,
+  phone,
   onOpen,
 }: {
   service: Service;
@@ -76,6 +77,8 @@ function ServiceCard({
   /** Its place in its own category, as the phone layout prints it: "01". */
   number: string;
   dockRef: (el: HTMLSpanElement | null) => void;
+  /** On a phone the panel grows out of the tile alone, not the whole row. */
+  phone: boolean;
   onOpen: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -98,7 +101,7 @@ function ServiceCard({
   return (
     <motion.button
       type="button"
-      layoutId={cardLayoutId(service.id, item.label)}
+      layoutId={phone ? undefined : cardLayoutId(service.id, item.label)}
       onClick={onOpen}
       onHoverStart={item.video ? play : undefined}
       onHoverEnd={item.video ? stop : undefined}
@@ -112,7 +115,9 @@ function ServiceCard({
       // takes the left 44%, and its number and name lie across its foot.
       className="group relative block w-full text-left"
     >
-      <span
+      <motion.span
+        layoutId={phone ? cardLayoutId(service.id, item.label) : undefined}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         style={{ backgroundColor: CARD }}
         className="relative block aspect-[1/1.43] w-[44%] overflow-hidden rounded-xl transition-[filter] duration-300 group-hover:brightness-110 sm:w-full"
       >
@@ -146,7 +151,7 @@ function ServiceCard({
             className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           />
         )}
-      </span>
+      </motion.span>
       <span
         className={`${montserrat.className} mt-2 hidden break-words text-xs lowercase leading-snug text-white/85 sm:block sm:text-sm`}
       >
@@ -358,6 +363,16 @@ export function ServicesInteractive() {
     return () => document.removeEventListener('pointerdown', onDown);
   }, [open]);
 
+  // Below `sm`, where each service is a row of its own.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639.98px)');
+    const sync = () => setPhone(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   // ── The phone's heading stack ────────────────────────────────────────────
   const listRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
@@ -491,16 +506,41 @@ export function ServicesInteractive() {
               {/* One row per service on a phone, after `services layout.jpg`. */}
               <ul className="grid grid-cols-1 gap-y-3 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-6 md:grid-cols-5 md:gap-x-4">
                 {s.items.map((it, ii) => (
-                  <li key={it.label}>
+                  <li key={it.label} className="relative">
+                    {/* Keyed on the mode: Framer registers a layoutId when the
+                        element mounts, so moving it from the row to the tile
+                        needs a fresh mount, or the panel keeps growing out of
+                        the whole row. */}
                     <ServiceCard
+                      key={phone ? 'phone' : 'wide'}
                       service={s}
                       item={it}
                       number={String(ii + 1).padStart(2, '0')}
                       dockRef={(el) => {
                         dockRefs.current[ci][ii] = el;
                       }}
+                      phone={phone}
                       onOpen={() => setOpen({ serviceId: s.id, label: it.label })}
                     />
+
+                    {/* On a phone the panel opens over its own row alone: it
+                        grows sideways out of the tile to the row's full width
+                        and keeps the tile's height. Under the heading stack
+                        (z-50), so a row scrolled up beneath it stays hidden. */}
+                    {phone && (
+                      <div className="pointer-events-none absolute inset-0 z-40">
+                        <AnimatePresence>
+                          {open?.serviceId === s.id && open.label === it.label && item && (
+                            <ServicePanel
+                              key="panel"
+                              service={s}
+                              item={item}
+                              layoutId={cardLayoutId(s.id, it.label)}
+                            />
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -511,7 +551,7 @@ export function ServicesInteractive() {
                   would unmount the panel outright and skip the morph back. */}
               <div className="pointer-events-none absolute inset-0 z-[60]">
                 <AnimatePresence>
-                  {open?.serviceId === s.id && item && (
+                  {!phone && open?.serviceId === s.id && item && (
                     <ServicePanel
                       key="panel"
                       service={s}
