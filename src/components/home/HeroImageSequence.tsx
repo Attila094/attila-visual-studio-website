@@ -1103,6 +1103,13 @@ export function HeroImageSequence() {
       // be hauled back by a clamp aimed at a position the reader is not at.
       if (isZoomed()) return;
       if (s.done && s.floor > 0 && window.scrollY < s.floor) {
+        // A touch scroll that got past the gesture guard — one already under
+        // way when it reached the floor, or the momentum of a flick from lower
+        // down — is still running on the compositor, and would carry the page
+        // up again every frame for this to pull back down: the shake. Stop
+        // the scroll itself, not just its position, then put the page back
+        // once.
+        if (touching || Date.now() - lastTouchEnd < 1500) freezeScroll();
         window.scrollTo(0, s.floor);
         return;
       }
@@ -1136,6 +1143,9 @@ export function HeroImageSequence() {
     let guarded = false;
     let startY = 0;
     let startX = 0;
+    let lastY = 0;
+    let touching = false;
+    let lastTouchEnd = 0;
     /** null until this gesture's direction is known; then: are we holding it? */
     let holding: boolean | null = null;
 
@@ -1144,16 +1154,54 @@ export function HeroImageSequence() {
       return s.done && s.floor > 0 && window.scrollY <= s.floor + 1;
     };
 
+    /**
+     * Stop a touch scroll dead. A scroll the page cannot cancel any more (it
+     * started before the floor was reached) or the momentum of a flick both
+     * run on the compositor; `scrollTo` only moves the page back under them,
+     * one frame late, every frame. Taking the root's ability to scroll away
+     * ends that scroll in every mobile browser. It comes back when the finger
+     * lifts — a gesture can't be resumed anyway — and a fling, which has no
+     * finger, gets it back a few frames later, after its momentum is gone.
+     */
+    let frozen = false;
+    let thawTimer = 0;
+    const root = document.documentElement;
+    const thaw = () => {
+      window.clearTimeout(thawTimer);
+      if (!frozen) return;
+      frozen = false;
+      root.style.overflow = '';
+    };
+    const freezeScroll = () => {
+      if (!frozen) {
+        frozen = true;
+        root.style.overflow = 'hidden';
+      }
+      window.clearTimeout(thawTimer);
+      if (!touching) thawTimer = window.setTimeout(thaw, 120);
+    };
+
     const onTouchStart = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
+      touching = true;
       startY = t.clientY;
       startX = t.clientX;
+      lastY = t.clientY;
       holding = null;
     };
 
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length) return;
+      touching = false;
+      lastTouchEnd = Date.now();
+      if (frozen) thawTimer = window.setTimeout(thaw, 120);
+    };
+
     const onTouchMove = (e: TouchEvent) => {
-      if (holding === false) return;
+      const t = e.touches[0];
+      const stepDown = t ? t.clientY - lastY : 0;
+      if (t) lastY = t.clientY;
       // Two fingers are a pinch, not a pull: reading the first of them as a
       // drag upwards would cancel the zoom itself, since this handler's whole
       // job is to refuse the gesture. A zoom already underway is let alone for
@@ -1162,8 +1210,19 @@ export function HeroImageSequence() {
         holding = false;
         return;
       }
-      const t = e.touches[0];
       if (!t) return;
+      // A finger moving the content down while the page sits on the floor is
+      // refused at every step, not only once its direction has been settled:
+      // the few pixels it took to settle it used to be enough for the browser
+      // to start the scroll, and a scroll under way can no longer be
+      // cancelled. Likewise a gesture that began elsewhere and turns back
+      // into the floor. (Once the browser has the scroll, `cancelable` is
+      // false and the clamp in `onScroll` stops it instead.)
+      if (stepDown > 0 && atFloor() && e.cancelable) {
+        e.preventDefault();
+        return;
+      }
+      if (holding === false) return;
       const dy = t.clientY - startY;
       if (holding === null) {
         const dx = t.clientX - startX;
@@ -1178,7 +1237,7 @@ export function HeroImageSequence() {
         holding = false;
         return;
       }
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
     };
 
     // The same for a trackpad, which flings exactly as a thumb does and shook
@@ -1206,6 +1265,8 @@ export function HeroImageSequence() {
       if (guarded) return;
       guarded = true;
       window.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
       // Not passive: cancelling the gesture is the whole point.
       window.addEventListener('touchmove', onTouchMove, { passive: false });
       window.addEventListener('wheel', onWheel, { passive: false });
@@ -1228,6 +1289,9 @@ export function HeroImageSequence() {
       window.removeEventListener('resize', update);
       window.visualViewport?.removeEventListener('resize', onScroll);
       window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      thaw();
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('wheel', onWheel);
     };
