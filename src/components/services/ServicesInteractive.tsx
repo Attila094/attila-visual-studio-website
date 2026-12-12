@@ -373,6 +373,30 @@ export function ServicesInteractive() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  // Each category title on a phone runs from margin to margin: measured at
+  // its current size and scaled by the room it has, so a renamed category
+  // still fits. Bigger screens keep the stylesheet's size.
+  useEffect(() => {
+    const fit = () => {
+      catRefs.current.forEach((h) => {
+        if (!h) return;
+        h.style.fontSize = '';
+        if (!phone) return;
+        const room = h.clientWidth;
+        const range = document.createRange();
+        range.selectNodeContents(h);
+        const text = range.getBoundingClientRect().width;
+        if (!text || !room) return;
+        h.style.fontSize = `${(parseFloat(getComputedStyle(h).fontSize) * room) / text}px`;
+      });
+    };
+    fit();
+    // Anton may land after the first measure; it changes the width.
+    void document.fonts?.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [phone]);
+
   // ── The phone's heading stack ────────────────────────────────────────────
   const listRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
@@ -472,10 +496,17 @@ export function ServicesInteractive() {
           <p
             key={it.label}
             style={{ height: STACK_SUB_H }}
-            className={`${montserrat.className} flex items-baseline gap-2 truncate text-[13px] uppercase leading-[22px] text-white`}
+            className={`${montserrat.className} flex items-center gap-2 text-[13px] uppercase leading-[22px] text-white`}
           >
-            <span className="font-bold text-[#bdbdbd]">{String(i + 1).padStart(2, '0')}</span>
-            <span className="truncate font-medium">{it.name ?? it.label}</span>
+            <span className="shrink-0 font-bold text-[#bdbdbd]">{String(i + 1).padStart(2, '0')}</span>
+            <span className="shrink-0 font-medium">{it.name ?? it.label}</span>
+            {it.en && (
+              <>
+                {/* As tall as the text beside it. */}
+                <span aria-hidden className="h-[1.05em] w-px shrink-0 bg-white/40" />
+                <span className="min-w-0 truncate lowercase text-white/35">{it.en}</span>
+              </>
+            )}
           </p>
         ))}
       </div>
@@ -491,7 +522,9 @@ export function ServicesInteractive() {
               ref={(el) => {
                 catRefs.current[ci] = el;
               }}
-              className={`${anton.className} mb-3 text-[clamp(1.5rem,10vw,2.6rem)] uppercase leading-none tracking-[0.01em] text-white sm:mb-2.5 sm:text-3xl`}
+              // Phone: on one line, sized by the effect below to run exactly
+              // from margin to margin. The fallback fits the longest title.
+              className={`${anton.className} mb-3 whitespace-nowrap text-[calc((100vw-40px)/8.4)] uppercase leading-none tracking-[0.01em] text-white sm:mb-2.5 sm:whitespace-normal sm:text-3xl`}
             >
               {s.title}
             </h2>
