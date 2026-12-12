@@ -23,6 +23,10 @@ export interface ServiceItem {
   /** A still from the same render, held behind the viewer until its texture
    *  has decoded. */
   panoramaPoster?: string;
+  /** The name a phone shows beside the tile, when it differs from the label. */
+  name?: string;
+  /** The quiet English line under that name on a phone. */
+  en?: string;
 }
 
 /** Everything under `Thumbnails - services`, re-encoded for the web. */
@@ -50,6 +54,8 @@ export const services: Service[] = [
     items: [
       {
         label: 'Kültéri',
+        name: 'Kültéri látvány',
+        en: 'exterior visualization',
         title: 'Kültéri látványterv',
         blurb:
           'Építészeti vízió életre keltése. Épületek formavilágának, homlokzati kialakításának, anyaghasználatának, és környezetének, atmoszférájának bemutatásával.',
@@ -58,12 +64,16 @@ export const services: Service[] = [
       },
       {
         label: 'Beltéri',
+        name: 'Beltéri látvány',
+        en: 'interior visualization',
         title: 'Beltéri látványterv',
         image: `${MEDIA}/belteri.webp`,
         panelImages: [`${MEDIA}/belteri-01.webp`, `${MEDIA}/belteri-02.webp`],
       },
       {
         label: 'Panoráma',
+        name: 'Panoráma látvány',
+        en: 'panoramic visualization',
         title: 'Panoráma látványterv',
         image: `${MEDIA}/panorama.webp`,
         pan: `${MEDIA}/panorama-pan.webp`,
@@ -72,12 +82,16 @@ export const services: Service[] = [
       },
       {
         label: 'Animáció',
+        name: 'Animált látvány',
+        en: 'animated visualization',
         title: 'Animált látványterv',
         image: `${MEDIA}/animacio.webp`,
         video: `${MEDIA}/animacio.mp4`,
       },
       {
         label: 'Termék',
+        name: 'Termék látvány',
+        en: 'product visualization',
         title: 'Termék látványterv',
         image: `${MEDIA}/termek.webp`,
         panelImages: [`${MEDIA}/termek-01.webp`, `${MEDIA}/termek-02.webp`],
@@ -91,11 +105,11 @@ export const services: Service[] = [
       'Koncepciótól a kiviteli tervig: lakó- és középületek, valamint köztéri terek tervezése, bővítése és felújítása.',
     bullets: ['Koncepcióterv', 'Engedélyezési és kiviteli terv', 'Tervezői művezetés'],
     items: [
-      { label: 'Családi ház tervezés', image: `${MEDIA}/lakoepulet-tervezes.webp` },
-      { label: 'Családiház bővítés / felújítás', image: `${MEDIA}/lakoepulet-bovites.webp` },
-      { label: 'Társasház tervezés', image: `${MEDIA}/tarsashaz-tervezes.webp` },
-      { label: 'Középület tervezés', image: `${MEDIA}/kozepulet-tervezes.webp` },
-      { label: 'Közösségi tér tervezés', image: `${MEDIA}/kozter-tervezes.webp` },
+      { label: 'Családi ház tervezés', en: 'family house design', image: `${MEDIA}/lakoepulet-tervezes.webp` },
+      { label: 'Családiház bővítés / felújítás', en: 'house extension / renovation', image: `${MEDIA}/lakoepulet-bovites.webp` },
+      { label: 'Társasház tervezés', en: 'apartment building design', image: `${MEDIA}/tarsashaz-tervezes.webp` },
+      { label: 'Középület tervezés', en: 'public building design', image: `${MEDIA}/kozepulet-tervezes.webp` },
+      { label: 'Közösségi tér tervezés', en: 'community space design', image: `${MEDIA}/kozter-tervezes.webp` },
     ],
   },
   {
@@ -105,9 +119,9 @@ export const services: Service[] = [
       'Terek, amelyek egyszerre funkcionálisak és karakteresek — lakóterek, irodák és vendéglátóhelyek belsőépítészeti tervezése.',
     bullets: ['Belsőépítészeti tervezés', 'Anyag- és színkoncepció', 'Egyedi bútorterv'],
     items: [
-      { label: 'Belsőépítészeti tervezés', image: `${MEDIA}/belsoepiteszeti-tervezes.webp` },
-      { label: 'Belsőépítészeti átalakítás', image: `${MEDIA}/belsoepiteszeti-atalakitas.webp` },
-      { label: 'Bútortervezés', image: `${MEDIA}/butortervezes.webp` },
+      { label: 'Belsőépítészeti tervezés', en: 'interior design', image: `${MEDIA}/belsoepiteszeti-tervezes.webp` },
+      { label: 'Belsőépítészeti átalakítás', en: 'interior remodelling', image: `${MEDIA}/belsoepiteszeti-atalakitas.webp` },
+      { label: 'Bútortervezés', en: 'furniture design', image: `${MEDIA}/butortervezes.webp` },
     ],
   },
   {
@@ -117,15 +131,15 @@ export const services: Service[] = [
       'Építészeti és belsőépítészeti fotó- és videódokumentáció, amely hűen és igényesen mutatja be az elkészült teret.',
     bullets: ['Építészeti fotó', 'Rövid videó / reels', 'Drónfelvétel'],
     items: [
-      { label: 'Építészeti fotózás', image: `${MEDIA}/epiteszeti-fotozas.webp` },
+      { label: 'Építészeti fotózás', en: 'architectural photography', image: `${MEDIA}/epiteszeti-fotozas.webp` },
       {
-        label: 'Építészeti videózás',
+        label: 'Építészeti videózás', en: 'architectural videography',
         image: `${MEDIA}/epiteszeti-videozas.webp`,
         video: `${MEDIA}/epiteszeti-videozas.mp4`,
       },
-      { label: 'Drón fotózás', image: `${MEDIA}/dron-fotozas.webp` },
+      { label: 'Drón fotózás', en: 'drone photography', image: `${MEDIA}/dron-fotozas.webp` },
       {
-        label: 'Drón videózás',
+        label: 'Drón videózás', en: 'drone videography',
         image: `${MEDIA}/dron-videozas.webp`,
         video: `${MEDIA}/dron-videozas.mp4`,
       },

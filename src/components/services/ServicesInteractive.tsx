@@ -21,7 +21,22 @@ const anton = Anton({ subsets: ['latin', 'latin-ext'], weight: '400' });
 /** The geometric sans the panel's description is set in. */
 const geo = Poppins({ subsets: ['latin', 'latin-ext'], weight: '300' });
 /** Card captions — lower case, quiet, under the artwork. */
-const montserrat = Montserrat({ subsets: ['latin', 'latin-ext'], weight: ['400', '500'] });
+const montserrat = Montserrat({ subsets: ['latin', 'latin-ext'], weight: ['400', '500', '700'] });
+
+/**
+ * The phone's heading stack, under the fixed top bar. Rows have fixed heights,
+ * so where the stack would end for any set of docked rows is plain arithmetic.
+ * The scroll handler predicts it instead of measuring the stack it is about
+ * to change, which would feed back into itself and flicker at the edges.
+ */
+const STACK_TOP = 64;
+const STACK_TITLE_H = 34;
+const STACK_SUB_H = 22;
+const STACK_PAD = 8;
+
+/** What the stack shows: the categories docked so far, and how many of the
+ *  last one's items have docked under it. `null` once the catalogue is past. */
+type Stack = { cats: number; subs: number } | null;
 
 /** Card fill, sampled straight out of the reference. */
 const CARD = '#333333';
@@ -52,10 +67,15 @@ function cardLayoutId(serviceId: string, label: string) {
 function ServiceCard({
   service,
   item,
+  number,
+  dockRef,
   onOpen,
 }: {
   service: Service;
   item: ServiceItem;
+  /** Its place in its own category, as the phone layout prints it: "01". */
+  number: string;
+  dockRef: (el: HTMLSpanElement | null) => void;
   onOpen: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -88,11 +108,13 @@ function ServiceCard({
       whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
       style={{ willChange: 'transform' }}
-      className="group block w-full text-left"
+      // On a phone the row is the `services layout.jpg` reference: the tile
+      // takes the left 44%, and its number and name lie across its foot.
+      className="group relative block w-full text-left"
     >
       <span
         style={{ backgroundColor: CARD }}
-        className="relative block aspect-[1/1.43] overflow-hidden rounded-xl transition-[filter] duration-300 group-hover:brightness-110"
+        className="relative block aspect-[1/1.43] w-[44%] overflow-hidden rounded-xl transition-[filter] duration-300 group-hover:brightness-110 sm:w-full"
       >
         {item.pan ? (
           <PanTrack src={item.pan} />
@@ -126,9 +148,32 @@ function ServiceCard({
         )}
       </span>
       <span
-        className={`${montserrat.className} mt-2 block break-words text-xs lowercase leading-snug text-white/85 sm:text-sm`}
+        className={`${montserrat.className} mt-2 hidden break-words text-xs lowercase leading-snug text-white/85 sm:block sm:text-sm`}
       >
         {item.label}
+      </span>
+
+      {/* Phone only: the big number over the tile's bottom-left corner, the
+          name and its English line beside it, all sitting on the tile's foot.
+          `data-dock` is what the heading stack watches to take the row in. */}
+      <span
+        ref={dockRef}
+        data-dock
+        className={`${montserrat.className} pointer-events-none absolute inset-x-0 bottom-0 flex items-end sm:hidden`}
+      >
+        <span className="w-[27%] shrink-0 pl-[2%] text-[13.5vw] font-bold leading-[0.8] tracking-[-0.02em] text-[#bdbdbd]">
+          {number}
+        </span>
+        <span className="min-w-0 flex-1 pb-[0.3vw]">
+          <span className="block break-words text-[6vw] font-medium uppercase leading-[1.05] text-white">
+            {item.name ?? item.label}
+          </span>
+          {item.en && (
+            <span className="mt-[0.4vw] block text-[4.2vw] lowercase leading-tight text-white/25">
+              {item.en}
+            </span>
+          )}
+        </span>
       </span>
     </motion.button>
   );
@@ -313,17 +358,125 @@ export function ServicesInteractive() {
     return () => document.removeEventListener('pointerdown', onDown);
   }, [open]);
 
+  // ── The phone's heading stack ────────────────────────────────────────────
+  const listRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const catRefs = useRef<(HTMLElement | null)[]>([]);
+  const dockRefs = useRef<(HTMLElement | null)[][]>(services.map(() => []));
+  const [stack, setStack] = useState<Stack>(null);
+
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 639.98px)');
+    let raf = 0;
+    let shown: Stack = null;
+
+    const commit = (next: Stack) => {
+      if (next?.cats === shown?.cats && next?.subs === shown?.subs) return;
+      shown = next;
+      setStack(next);
+    };
+
+    const update = () => {
+      raf = 0;
+      const all = [...catRefs.current, ...dockRefs.current.flat()];
+      if (!phone.matches) {
+        all.forEach((el) => el && (el.style.visibility = ''));
+        commit(null);
+        return;
+      }
+
+      // Walk the catalogue top to bottom. Each heading or row docks once it
+      // has slid up to the line where the stack, as it stands with everything
+      // before it docked, ends. A new category clears the rows of the last.
+      let cats = 0;
+      let subs = 0;
+      const line = () => STACK_TOP + STACK_PAD + cats * STACK_TITLE_H + subs * STACK_SUB_H;
+      services.forEach((s, ci) => {
+        const h = catRefs.current[ci];
+        const inCat = !!h && h.getBoundingClientRect().top < line();
+        if (inCat) {
+          cats = ci + 1;
+          subs = 0;
+        }
+        if (h) h.style.visibility = inCat ? 'hidden' : '';
+        s.items.forEach((_, ii) => {
+          const d = dockRefs.current[ci][ii];
+          if (!d) return;
+          const docked = inCat && d.getBoundingClientRect().top < line();
+          if (docked) subs = ii + 1;
+          d.style.visibility = docked ? 'hidden' : '';
+        });
+      });
+
+      // Past the catalogue's end the stack goes with it, as a sticky header
+      // leaves with its section, rather than hang over the footer.
+      const end = listRef.current?.getBoundingClientRect().bottom ?? Infinity;
+      const push = Math.min(0, end - (line() + STACK_PAD));
+      if (stackRef.current) stackRef.current.style.transform = `translateY(${push}px)`;
+      commit(cats ? { cats, subs } : null);
+    };
+
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    phone.addEventListener('change', schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      phone.removeEventListener('change', schedule);
+    };
+  }, []);
+
+  const current = stack ? services[stack.cats - 1] : null;
+
   return (
     <div>
+      {/* Phone only. It covers the screen down to its last row, so whatever
+          has scrolled up under the top bar is gone rather than showing through
+          between the buttons. */}
+      <div
+        ref={stackRef}
+        aria-hidden
+        style={{ paddingTop: STACK_TOP + STACK_PAD, paddingBottom: STACK_PAD }}
+        className={`fixed inset-x-0 top-0 z-50 bg-black px-5 sm:hidden ${stack ? '' : 'invisible'}`}
+      >
+        {services.slice(0, stack?.cats ?? 0).map((s) => (
+          <p
+            key={s.id}
+            style={{ height: STACK_TITLE_H }}
+            className={`${anton.className} truncate text-[26px] uppercase leading-[34px] tracking-[0.01em] text-white`}
+          >
+            {s.title}
+          </p>
+        ))}
+        {current?.items.slice(0, stack?.subs ?? 0).map((it, i) => (
+          <p
+            key={it.label}
+            style={{ height: STACK_SUB_H }}
+            className={`${montserrat.className} flex items-baseline gap-2 truncate text-[13px] uppercase leading-[22px] text-white`}
+          >
+            <span className="font-bold text-[#bdbdbd]">{String(i + 1).padStart(2, '0')}</span>
+            <span className="truncate font-medium">{it.name ?? it.label}</span>
+          </p>
+        ))}
+      </div>
+
       {/* The catalogue — four categories, each a row of cards. It stays in place
           and visible while a panel is open; the panel lies over it. */}
-      <div className="space-y-12 sm:space-y-14">
-        {services.map((s) => (
+      <div ref={listRef} className="space-y-12 sm:space-y-14">
+        {services.map((s, ci) => (
           // The id is the footer's link target; the margin keeps the heading
           // clear of the fixed top bar when one lands here.
           <section key={s.id} id={s.id} className="scroll-mt-24">
             <h2
-              className={`${anton.className} mb-2.5 text-2xl uppercase leading-none tracking-[0.01em] text-white sm:text-3xl`}
+              ref={(el) => {
+                catRefs.current[ci] = el;
+              }}
+              className={`${anton.className} mb-3 text-[clamp(1.5rem,10vw,2.6rem)] uppercase leading-none tracking-[0.01em] text-white sm:mb-2.5 sm:text-3xl`}
             >
               {s.title}
             </h2>
@@ -335,12 +488,17 @@ export function ServicesInteractive() {
             <div className="relative">
               {/* Five across, as laid out in the reference; short rows simply
                   stop early rather than stretching to fill the width. */}
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-5 md:gap-x-4">
-                {s.items.map((it) => (
+              {/* One row per service on a phone, after `services layout.jpg`. */}
+              <ul className="grid grid-cols-1 gap-y-3 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-6 md:grid-cols-5 md:gap-x-4">
+                {s.items.map((it, ii) => (
                   <li key={it.label}>
                     <ServiceCard
                       service={s}
                       item={it}
+                      number={String(ii + 1).padStart(2, '0')}
+                      dockRef={(el) => {
+                        dockRefs.current[ci][ii] = el;
+                      }}
                       onOpen={() => setOpen({ serviceId: s.id, label: it.label })}
                     />
                   </li>
