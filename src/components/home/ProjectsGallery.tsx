@@ -282,8 +282,9 @@ function ArchitectSection({
 
       <div className="mt-3 grid grid-cols-1 items-stretch gap-x-6 gap-y-6 lg:grid-cols-[180px_1fr]">
         {/* Label column. On desktop it stretches to the tile row's height and
-            the list scrolls vertically inside that height if it overflows. */}
-        <div className="relative lg:min-h-0">
+            the list scrolls vertically inside that height if it overflows. On
+            a phone it is left out: the tiles carry the same numbers and names. */}
+        <div className="relative hidden sm:block lg:min-h-0">
           <ol className="min-h-0 space-y-1 overflow-y-auto pr-2 lg:absolute lg:inset-0 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded [&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar]:w-1">
             {entries.map((entry, i) => (
               <li key={`${entry.name}-${i}`}>
