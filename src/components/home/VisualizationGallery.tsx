@@ -28,12 +28,14 @@ const PanoramaSphere = dynamic(
  *
  * Padding is px-6 + p-5 from `sm` up (88px in all) and px-4 + p-3 below it
  * (56px), and the gap between the columns is 12. Below `sm` the grid is a
- * single column, so a closed tile is already the full width there.
+ * single column, so a closed tile is already the full width there, and the
+ * panel pulls out over the section's px-4 to meet the screen's edges, which
+ * leaves only its own p-3: 24px.
  */
 const STILL_SIZES =
-  '(min-width: 1440px) 670px, (min-width: 640px) calc(50vw - 50px), calc(100vw - 56px)';
+  '(min-width: 1440px) 670px, (min-width: 640px) calc(50vw - 50px), calc(100vw - 24px)';
 const STILL_SIZES_OPEN =
-  '(min-width: 1440px) 1352px, (min-width: 640px) calc(100vw - 88px), calc(100vw - 56px)';
+  '(min-width: 1440px) 1352px, (min-width: 640px) calc(100vw - 88px), calc(100vw - 24px)';
 
 /**
  * Above next/image's default of 75.
@@ -110,7 +112,8 @@ export function VisualizationGallery() {
   }, [open]);
 
   return (
-    <div className="rounded-3xl bg-[#111111] p-3 ring-1 ring-white/10 sm:p-5">
+    // On a phone the panel runs edge to edge: -mx-4 cancels the section's px-4.
+    <div className="-mx-4 rounded-3xl bg-[#111111] p-3 ring-1 ring-white/10 sm:mx-0 sm:p-5">
       {/* Filter bar — the three sets, centred. */}
       <div className="relative mb-4 flex flex-wrap items-center justify-center gap-2">
         {/* On a phone the bar takes the panel's width and the three share it
