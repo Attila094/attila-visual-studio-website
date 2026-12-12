@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { services } from '@/content/services';
-import { WORK_HREF } from '@/lib/anchors';
 
 const EMAIL = 'attilakovacs094@gmail.com';
 
@@ -11,16 +10,6 @@ const socials = [
   { label: 'Instagram', href: 'https://www.instagram.com/attila_visual_studio/' },
   { label: 'Tiktok', href: '#' },
   { label: 'LinkedIn', href: '#' },
-];
-
-// Same order as the top bar, plus Contact — which lives in its own corner pill
-// up there but belongs in the list down here.
-const menu = [
-  { href: WORK_HREF, label: 'Work' },
-  { href: '/services', label: 'Services' },
-  { href: '/info', label: 'Info' },
-  { href: '/about', label: 'About' },
-  { href: '/contact', label: 'Contact' },
 ];
 
 export function Footer() {
@@ -46,17 +35,17 @@ export function Footer() {
           })}
         </div>
 
-        {/* Bottom right — the three lists as one block hung off the right edge,
-            reading Menü, Szolgáltatások, Kapcsolat from the right.
+        {/* Bottom right — the two lists as one block hung off the right edge,
+            reading Szolgáltatások, Kapcsolat from the right. (The pages are in
+            the top bar's menu; the footer does not repeat them.)
 
-            On a phone they keep the shape they have always had: the two lists
-            side by side, the email spanning both underneath. That is why
-            Kapcsolat leads in the source and is ordered back to the end there —
-            source order is what puts it leftmost of the three from `md`, and
-            `order-last` is what keeps it under them on a narrow screen. Centred
-            while stacked, where a left edge has nothing to line up with. */}
-        <div className="grid grid-cols-2 gap-8 text-center md:flex md:gap-12 md:text-left">
-          <div className="order-last col-span-2 md:order-none md:col-auto">
+            On a phone they stack in the middle of the page, Szolgáltatások
+            first and the email under it. That is why Kapcsolat leads in the
+            source and is ordered back to the end there — source order is what
+            puts it on the left from `md`, and `order-last` is what keeps it
+            under Szolgáltatások on a narrow screen. */}
+        <div className="flex flex-col items-center gap-8 text-center md:flex-row md:items-start md:gap-12 md:text-left">
+          <div className="order-last md:order-none">
             <p className="mb-3 text-xs uppercase tracking-[0.15em] text-white/45">Kapcsolat</p>
             <a
               href={`mailto:${EMAIL}`}
@@ -80,22 +69,6 @@ export function Footer() {
                     className="text-sm capitalize transition-colors hover:text-white/60"
                   >
                     {s.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <p className="mb-3 text-xs uppercase tracking-[0.15em] text-white/45">Menü</p>
-            <ul className="space-y-1.5">
-              {menu.map((m) => (
-                <li key={m.href}>
-                  <Link
-                    href={m.href}
-                    className="text-sm transition-colors hover:text-white/60"
-                  >
-                    {m.label}
                   </Link>
                 </li>
               ))}
