@@ -40,3 +40,25 @@ export const logoDockEnd = motionValue(0);
  * open: no floor, no clamping, and a page without the sequence is unaffected.
  */
 export const sequenceFloor = motionValue(0);
+
+/**
+ * How far the page has been shortened from the top, in px — 0 until the
+ * sequence has landed and its spent runway has been taken out of the page.
+ *
+ * A floor alone (above) left the void there, merely forbidden, and a phone
+ * kept trying to scroll into it: on iOS a scroll already under way could not
+ * be refused, only pulled back each frame, and the tiles shook. So once the
+ * page has come to rest on the landing, the runway is removed and the scroll
+ * moved up by the same amount in the same instant — nothing on screen moves,
+ * and there is simply no page above the tiles any more.
+ *
+ * Anything that reads the scroll as a distance from the top of the hero (the
+ * logo's dock, the menu's "scrolled" state) adds this back, so it keeps the
+ * state it had at the landing. Reset to 0 when the home page unmounts.
+ */
+export const sequenceShift = motionValue(0);
+
+/** Whether the sequence has played in this tab — module state, so a soft
+ *  navigation back to the home page returns to the tiles, collapsed, rather
+ *  than reading the restored scroll as a place in the sequence. */
+export const sequenceMemory = { played: false };

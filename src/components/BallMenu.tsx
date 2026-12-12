@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type Easing } from 'framer-motion';
 import { useHeroReveal } from './home/HeroRevealContext';
-import { logoDockEnd } from '@/lib/heroSequenceState';
+import { logoDockEnd, sequenceShift } from '@/lib/heroSequenceState';
 import { WORK_HREF } from '@/lib/anchors';
 import { layoutVh } from '@/lib/viewport';
 
@@ -225,10 +225,16 @@ export function BallMenu() {
   useEffect(() => {
     // Tracks the scroll rather than latching: the image sequence runs backwards
     // on the way up, so the ball has to be there to take the handoff back.
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    // Plus whatever the home page has taken out above the tiles: at the top
+    // of the shortened page the visitor is still well past the hero.
+    const onScroll = () => setScrolled(window.scrollY + sequenceShift.get() > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const offShift = sequenceShift.on('change', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      offShift();
+    };
   }, []);
 
   // Navigating closes the roll-down; so does a tap anywhere outside it.

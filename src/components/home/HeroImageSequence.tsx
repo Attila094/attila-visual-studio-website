@@ -11,7 +11,13 @@ import {
   captionLines,
   linesBefore,
 } from '@/content/sequenceCaptions';
-import { logoDockEnd, selectedTile, sequenceFloor } from '@/lib/heroSequenceState';
+import {
+  logoDockEnd,
+  selectedTile,
+  sequenceFloor,
+  sequenceMemory,
+  sequenceShift,
+} from '@/lib/heroSequenceState';
 import { WORK_ANCHOR } from '@/lib/anchors';
 import { useHeldViewportHeight } from '@/lib/useHeldViewportHeight';
 import { isZoomed, layoutVh, layoutVw } from '@/lib/viewport';
@@ -787,8 +793,11 @@ export function HeroImageSequence() {
      * left to run backwards into, a hold on the way up would only be a wall.
      */
     done: false,
-    /** The scroll the sequence ended on; 0 until it has. */
+    /** The scroll the sequence ended on; 0 until it has, and again once the
+     *  runway above it has been removed (see `sequenceShift`). */
     floor: 0,
+    /** The spent runway has been taken out of the page. */
+    collapsed: false,
     /** Last published caption type size, so a render is asked for only when it
      *  has actually moved. */
     cap: 0,
@@ -808,6 +817,17 @@ export function HeroImageSequence() {
   // current value without having to re-subscribe its listeners.
   const heldVh = useHeldViewportHeight();
   const heldVhRef = useRef(heldVh);
+  /** The runway; given a negative margin once it is spent (`collapseRunway`). */
+  const runwayRef = useRef<HTMLDivElement>(null);
+  // Leaving the home page: other pages have no runway to make up for, and a
+  // real top of the page again (rubber band, pull-to-refresh).
+  useEffect(
+    () => () => {
+      sequenceShift.set(0);
+      document.documentElement.style.overscrollBehaviorY = '';
+    },
+    [],
+  );
   heldVhRef.current = heldVh;
 
   useEffect(() => {
@@ -1014,6 +1034,16 @@ export function HeroImageSequence() {
       // does not: `done` is set once and never cleared, so scrolling back up
       // leaves the tiles standing instead of running the whole sequence in
       // reverse. See `done` on the run ref.
+      // Back on a page whose sequence has already played (a soft navigation
+      // back to it): straight to the tiles, with the runway removed at once.
+      // The scroll the browser restores was taken on the collapsed page, so
+      // it is left exactly as it is.
+      if (!s.done && sequenceMemory.played && tiles.length) {
+        s.done = true;
+        s.eff = 1;
+        s.floor = end;
+        collapseRunway(false);
+      }
       if (!s.done) {
         s.eff = Math.min(1, Math.max(0, y / end));
         // …with the last few pixels of it called finished. See LANDING_SLACK: a
@@ -1028,7 +1058,11 @@ export function HeroImageSequence() {
           // `onScroll`.
           s.floor = end;
           sequenceFloor.set(end);
+          sequenceMemory.played = true;
+          // The floor holds the page until it has come to rest; then the
+          // runway is removed altogether (see `collapseRunway`).
           armFloorGuards();
+          scheduleCollapse();
         }
       }
 
@@ -1102,6 +1136,9 @@ export function HeroImageSequence() {
       // in that is not what `scrollY` is: panning around a zoomed page would
       // be hauled back by a clamp aimed at a position the reader is not at.
       if (isZoomed()) return;
+      // Every scroll pushes the removal of the runway back: it waits for the
+      // page to be still.
+      if (s.done && !s.collapsed) scheduleCollapse();
       if (s.done && s.floor > 0 && window.scrollY < s.floor) {
         // A touch scroll that got past the gesture guard — one already under
         // way when it reached the floor, or the momentum of a flick from lower
@@ -1181,6 +1218,50 @@ export function HeroImageSequence() {
       if (!touching) thawTimer = window.setTimeout(thaw, 120);
     };
 
+    /**
+     * Take the spent runway out of the page.
+     *
+     * Everything above the landing — the hero and four screens of runway — is
+     * pulled up out of reach by a negative margin on the runway, and the page
+     * is scrolled up by exactly as much in the same task, before anything is
+     * painted: nothing on screen moves, but the top of the page is now just
+     * above the tiles. There is nothing left to scroll into, so nothing to
+     * refuse and nothing to shake; the floor and its guards stand down.
+     *
+     * Only once the page is at rest — no finger down, no scroll for a moment,
+     * no pinch-zoom — because a scroll still running (a flick's momentum on
+     * iOS above all) would carry on from where it was, not from where the page
+     * was moved to. `adjustScroll` is false when coming back to the page,
+     * where the restored scroll already belongs to the collapsed page.
+     */
+    let collapseTimer = 0;
+    const collapseRunway = (adjustScroll: boolean) => {
+      const s = run.current;
+      const runway = runwayRef.current;
+      if (s.collapsed || !runway || s.floor <= 0) return;
+      const shift = s.floor;
+      s.collapsed = true;
+      runway.style.marginTop = `${-shift}px`;
+      if (adjustScroll) window.scrollTo(0, Math.max(0, window.scrollY - shift));
+      s.floor = 0;
+      sequenceFloor.set(0);
+      sequenceShift.set(shift);
+      // The top of the page is a real top now: no rubber band to pull the
+      // tiles down into, and no pull-to-refresh to replay the sequence.
+      root.style.overscrollBehaviorY = 'none';
+      disarmFloorGuards();
+    };
+    const scheduleCollapse = () => {
+      window.clearTimeout(collapseTimer);
+      collapseTimer = window.setTimeout(() => {
+        if (touching || isZoomed()) {
+          scheduleCollapse();
+          return;
+        }
+        collapseRunway(true);
+      }, 200);
+    };
+
     const onTouchStart = (e: TouchEvent) => {
       const t = e.touches[0];
       if (!t) return;
@@ -1196,6 +1277,7 @@ export function HeroImageSequence() {
       touching = false;
       lastTouchEnd = Date.now();
       if (frozen) thawTimer = window.setTimeout(thaw, 120);
+      if (run.current.done && !run.current.collapsed) scheduleCollapse();
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -1271,9 +1353,23 @@ export function HeroImageSequence() {
       window.addEventListener('touchmove', onTouchMove, { passive: false });
       window.addEventListener('wheel', onWheel, { passive: false });
     };
-    // A soft navigation back to a page whose sequence has already played
-    // arrives with the floor already set, and `done` is never crossed again.
-    if (run.current.done) armFloorGuards();
+    const disarmFloorGuards = () => {
+      if (!guarded) return;
+      guarded = false;
+      touching = false;
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('wheel', onWheel);
+      thaw();
+    };
+    // Landed but not yet collapsed (the effect re-ran in between): hold the
+    // floor again until the page is still.
+    if (run.current.done && !run.current.collapsed) {
+      armFloorGuards();
+      scheduleCollapse();
+    }
 
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -1288,12 +1384,8 @@ export function HeroImageSequence() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', update);
       window.visualViewport?.removeEventListener('resize', onScroll);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('touchcancel', onTouchEnd);
-      thaw();
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('wheel', onWheel);
+      window.clearTimeout(collapseTimer);
+      disarmFloorGuards();
     };
   }, [progress, geoTick, bigTop, bigLeft, bigW, bigH, fontTick]);
 
@@ -1304,6 +1396,7 @@ export function HeroImageSequence() {
           mounted, so a phone sliding its chrome cannot change how long the page
           is; `svh` covers the first paint, before there is a measurement. */}
       <div
+        ref={runwayRef}
         aria-hidden
         className="relative"
         style={{ height: heldVh ? `${RUNWAY_VH * heldVh}px` : `${RUNWAY_VH * 100}svh` }}

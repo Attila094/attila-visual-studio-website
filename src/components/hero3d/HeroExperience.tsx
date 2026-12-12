@@ -13,7 +13,7 @@ import {
   useTransform,
 } from 'framer-motion';
 import { LogoDraw } from './LogoDraw';
-import { logoDockEnd, sequenceFloor } from '@/lib/heroSequenceState';
+import { logoDockEnd, sequenceFloor, sequenceShift } from '@/lib/heroSequenceState';
 import { useHeldViewportHeight } from '@/lib/useHeldViewportHeight';
 import { layoutVh } from '@/lib/viewport';
 
@@ -68,7 +68,11 @@ const RISE = 28;
 export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {}) {
   const [drawn, setDrawn] = useState(false);
   const reduce = useReducedMotion();
-  const { scrollY } = useScroll();
+  const { scrollY: pageScroll } = useScroll();
+  // The scroll as a distance from the top of the hero: once the sequence's
+  // spent runway has been taken out of the page, the page's own scroll starts
+  // again from nought at the tiles, and the logo must stay docked.
+  const scrollY = useTransform([pageScroll, sequenceShift], ([v, shift]: number[]) => v + shift);
   const logoRef = useRef<HTMLDivElement>(null);
   /** The layer the logo rests in the middle of — what it is lifted FROM. */
   const stageRef = useRef<HTMLDivElement>(null);
@@ -134,7 +138,7 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
    * what makes one word's exit and the next one's entrance line up end to end.
    */
   const startSequence = () => {
-    if (playingRef.current || !drawn || window.scrollY > 40) return;
+    if (playingRef.current || !drawn || scrollY.get() > 40) return;
     playingRef.current = true;
     setPlaying(true); // the brand starts fading out
     setWordIndex(null);
@@ -242,7 +246,7 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
   // the clamp the whole way and arriving nowhere. Nought until the sequence
   // lands, which is the ordinary case and the ordinary behaviour.
   const toTop = (e: React.MouseEvent) => {
-    if (window.scrollY <= LINK_AT) return; // not docked yet
+    if (scrollY.get() <= LINK_AT) return; // not docked yet
     const floor = sequenceFloor.get();
     if (window.scrollY <= floor) return; // already as high as the page goes
     e.preventDefault();
