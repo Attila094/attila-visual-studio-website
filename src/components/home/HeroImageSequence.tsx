@@ -12,11 +12,14 @@ import {
   linesBefore,
 } from '@/content/sequenceCaptions';
 import {
+  arrivingForWork,
   logoDockEnd,
+  navMemory,
   selectedTile,
   sequenceFloor,
   sequenceMemory,
   sequenceShift,
+  workArrival,
 } from '@/lib/heroSequenceState';
 import { WORK_ANCHOR } from '@/lib/anchors';
 import { useHeldViewportHeight } from '@/lib/useHeldViewportHeight';
@@ -759,9 +762,21 @@ export function HeroImageSequence() {
     // navigation back to the home page keeps whatever scroll Next restores,
     // rather than dragging the visitor through the whole sequence again to
     // reach the tiles they came back to.
+    //
+    // Arriving for the work (a WORK link, or a load of `/#munkak`) is the
+    // other way in: no sequence at all. Marked as played, it lands on its
+    // first frame with the runway already gone, and the page is then put on
+    // the tiles (see `workArrival` in `update`). A step back through history
+    // to that URL is neither — it keeps the scroll it left.
+    const work = arrivingForWork();
+    navMemory.pop = false;
+    if (work) {
+      sequenceMemory.played = true;
+      workArrival.pending = true;
+    }
     if (firstMount) {
       firstMount = false;
-      window.scrollTo(0, 0);
+      if (!work) window.scrollTo(0, 0);
     }
 
     return () => {
@@ -798,6 +813,8 @@ export function HeroImageSequence() {
     floor: 0,
     /** The spent runway has been taken out of the page. */
     collapsed: false,
+    /** How much was taken out, once it has been. */
+    shift: 0,
     /** Last published caption type size, so a render is asked for only when it
      *  has actually moved. */
     cap: 0,
@@ -820,14 +837,20 @@ export function HeroImageSequence() {
   /** The runway; given a negative margin once it is spent (`collapseRunway`). */
   const runwayRef = useRef<HTMLDivElement>(null);
   // Leaving the home page: other pages have no runway to make up for, and a
-  // real top of the page again (rubber band, pull-to-refresh).
-  useEffect(
-    () => () => {
+  // real top of the page again (rubber band, pull-to-refresh). Mounted again
+  // over a runway already taken out (React runs effects twice in development),
+  // the shift is put back: the collapse itself does not run a second time.
+  useEffect(() => {
+    const s = run.current;
+    if (s.collapsed) {
+      sequenceShift.set(s.shift);
+      document.documentElement.style.overscrollBehaviorY = 'none';
+    }
+    return () => {
       sequenceShift.set(0);
       document.documentElement.style.overscrollBehaviorY = '';
-    },
-    [],
-  );
+    };
+  }, []);
   heldVhRef.current = heldVh;
 
   useEffect(() => {
@@ -1043,6 +1066,14 @@ export function HeroImageSequence() {
         s.eff = 1;
         s.floor = end;
         collapseRunway(false);
+        // Come for the work: the tiles are the top of the shortened page.
+        // Again a frame later, after Next has scrolled to the anchor it was
+        // given — which it may do either side of this.
+        if (workArrival.pending) {
+          workArrival.pending = false;
+          window.scrollTo(0, 0);
+          requestAnimationFrame(() => window.scrollTo(0, 0));
+        }
       }
       if (!s.done) {
         s.eff = Math.min(1, Math.max(0, y / end));
@@ -1241,6 +1272,7 @@ export function HeroImageSequence() {
       if (s.collapsed || !runway || s.floor <= 0) return;
       const shift = s.floor;
       s.collapsed = true;
+      s.shift = shift;
       runway.style.marginTop = `${-shift}px`;
       if (adjustScroll) window.scrollTo(0, Math.max(0, window.scrollY - shift));
       s.floor = 0;

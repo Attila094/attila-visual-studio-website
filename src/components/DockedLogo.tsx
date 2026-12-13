@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { RAW_LINES, SVG_W, SVG_H } from './hero3d/logoLines';
+import { reloadHome } from '@/lib/heroSequenceState';
 
 /** Docked height, as a fraction of the menu pill's height — the same 70% the
  *  home hero's logo shrinks to, so the two read as one bar across the site. */
@@ -58,6 +59,9 @@ export function DockedLogo() {
     <Link
       href="/"
       aria-label="Home"
+      // A fresh load, so the home page opens on its intro and sequence rather
+      // than on tiles a sequence played earlier in the visit left behind.
+      onClick={reloadHome}
       className="fixed left-1/2 z-[75] -translate-x-1/2 transition-opacity hover:opacity-70"
       style={{ top: box.centreY - height / 2, width, height }}
     >

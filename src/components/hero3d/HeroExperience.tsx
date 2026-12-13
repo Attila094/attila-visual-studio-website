@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bebas_Neue } from 'next/font/google';
 import {
@@ -13,7 +13,13 @@ import {
   useTransform,
 } from 'framer-motion';
 import { LogoDraw } from './LogoDraw';
-import { logoDockEnd, sequenceFloor, sequenceShift } from '@/lib/heroSequenceState';
+import {
+  arrivingForWork,
+  logoDockEnd,
+  reloadHome,
+  sequenceMemory,
+  sequenceShift,
+} from '@/lib/heroSequenceState';
 import { useHeldViewportHeight } from '@/lib/useHeldViewportHeight';
 import { layoutVh } from '@/lib/viewport';
 
@@ -67,6 +73,22 @@ const RISE = 28;
  */
 export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {}) {
   const [drawn, setDrawn] = useState(false);
+  /**
+   * No intro when the visitor has come for the tiles — by a WORK link, or back
+   * to a page whose sequence has already played. The logo is then docked from
+   * the first frame and is simply there, already drawn: drawing it would put
+   * the site's opening over the work. Decided before paint, as the URL a soft
+   * navigation lands on is only in place by the time effects run.
+   */
+  const [instant, setInstant] = useState(false);
+  useLayoutEffect(() => {
+    if (!(sequenceMemory.played || arrivingForWork())) return;
+    setInstant(true);
+    setDrawn(true);
+    onRevealed?.();
+    // Once, on the way in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const reduce = useReducedMotion();
   const { scrollY: pageScroll } = useScroll();
   // The scroll as a distance from the top of the hero: once the sequence's
@@ -238,32 +260,13 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
     };
   }, [heldVh]);
 
-  // rAF smooth scroll back to the top when the docked logo (Home link) is used.
-  //
-  // "The top" is the sequence's floor once it has one. The sequence plays once,
-  // and from the landing on, the page will not go above it — so aiming at zero
-  // would be a link that scrolls to a place the page refuses to be, fighting
-  // the clamp the whole way and arriving nowhere. Nought until the sequence
-  // lands, which is the ordinary case and the ordinary behaviour.
+  // The docked logo (the Home link) starts the site over: a fresh load of the
+  // top of the page, so the logo draws and the sequence runs again from its
+  // first frame. Scrolling back up could not do it — once the tiles have
+  // landed, the sequence above them is spent and its runway is gone.
   const toTop = (e: React.MouseEvent) => {
     if (scrollY.get() <= LINK_AT) return; // not docked yet
-    const floor = sequenceFloor.get();
-    if (window.scrollY <= floor) return; // already as high as the page goes
-    e.preventDefault();
-    if (reduce) {
-      window.scrollTo(0, floor);
-      return;
-    }
-    const start = window.scrollY;
-    const t0 = performance.now();
-    const dur = 600;
-    const step = (now: number) => {
-      const p = Math.min(1, (now - t0) / dur);
-      const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
-      window.scrollTo(0, Math.round(floor + (start - floor) * (1 - eased)));
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    reloadHome(e);
   };
 
   return (
@@ -309,6 +312,8 @@ export function HeroExperience({ onRevealed }: { onRevealed?: () => void } = {})
               style={{ opacity: logoOpacity }}
             >
               <LogoDraw
+                key={instant ? 'drawn' : 'drawing'}
+                instant={instant}
                 onDone={() => {
                   setDrawn(true);
                   onRevealed?.();

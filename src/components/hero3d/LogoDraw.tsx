@@ -11,13 +11,14 @@ import { RAW_LINES, SVG_W, SVG_H } from './logoLines';
  * The endpoints are the same RAW_LINES the 3D field uses, so the drawn logo and
  * the 3D logo-formation line up during the crossfade.
  */
-export function LogoDraw({ onDone }: { onDone: () => void }) {
+export function LogoDraw({ onDone, instant = false }: { onDone: () => void; instant?: boolean }) {
   return (
     <motion.svg
       className="absolute inset-0 h-full w-full"
       viewBox={`0 0 ${SVG_W} ${SVG_H}`}
       preserveAspectRatio="xMidYMid meet"
-      initial="hidden"
+      // `instant`: already drawn, for a page opened on its tiles.
+      initial={instant ? 'visible' : 'hidden'}
       animate="visible"
       onAnimationComplete={() => onDone()}
     >
