@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type Easing } from 'framer-motion';
@@ -181,19 +181,22 @@ const CONTACT_X = 'left-3 sm:left-6';
  */
 const MOBILE_MENU_LEAD = 'pl-[10.2px]';
 
-/** Phone menu pill corners: a capsule closed — at the bar's 30px height an
- *  effective 15px radius — and the same 15px opened, so the panel it rolls
- *  down into keeps the pill's corners. */
+/** Phone menu pill corners: a capsule — at the bar's 30px height an
+ *  effective 15px radius. */
 const PILL_R = 15;
 
 /**
- * Opened, the phone menu covers the screen less the 12px all round the corner
- * buttons keep, over the whole page blurred as the glass blurs, with its items
- * down the left, and its items are set so the longest, SERVICES, spans
- * two thirds of that. Inter bold with the 0.14em tracking sets SERVICES 5.57
- * times as wide as its font size: (100vw - 24px) * 2/3 / 5.57.
+ * On a phone the MENU pill is only a trigger: it keeps its size, and a tap
+ * blurs the whole screen edge to edge — the logo and the CONTACT pill with
+ * it — and sets the items down the left over the blur. The items keep the
+ * size they had in the open bar, SERVICES at two thirds of the screen less
+ * its 12px margins: Inter bold with the 0.14em tracking sets SERVICES 5.57
+ * times as wide as its font size, so (100vw - 24px) * 2/3 / 5.57.
+ *
+ * Line height 1.104: the cap height is two thirds of the type, so the gap
+ * between one line's caps and the next is 0.437em — a fifth more than the
+ * 0.364em it was at 1.03.
  */
-const MENU_OPEN_INSET = 24;
 const MENU_ITEM_SIZE = 'calc((100vw - 24px) * 0.1197)';
 
 const BALL = 16;
@@ -221,32 +224,6 @@ export function BallMenu() {
 
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  // The closed pill's own width, so opening can animate from it to the page's
-  // width and closing back again — a width can't be tweened to or from auto.
-  const pillRef = useRef<HTMLDivElement>(null);
-  const [pill, setPill] = useState({ w: 0, h: 0 });
-  // The screen it opens out to, read as it opens and kept up while it is open.
-  const [page, setPage] = useState({ w: 0, h: 0 });
-  // Measured once, closed, before any size is set on it — and again when the
-  // font lands, which changes it. The closed pill's content never changes.
-  useLayoutEffect(() => {
-    const el = pillRef.current;
-    if (!el) return;
-    const measure = () => {
-      if (!el.style.width) setPill({ w: el.offsetWidth, h: el.offsetHeight });
-    };
-    measure();
-    void document.fonts?.ready.then(measure);
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    const sync = () =>
-      setPage({ w: document.documentElement.clientWidth, h: window.innerHeight });
-    sync();
-    window.addEventListener('resize', sync);
-    return () => window.removeEventListener('resize', sync);
-  }, [open]);
-
   const isActive = useCallback(
     (href: string) => {
       // WORK carries a hash, which is not part of the path — compare the route.
@@ -436,8 +413,9 @@ export function BallMenu() {
         </div>
       </nav>
 
-      {/* Phones: the page behind the open menu, blurred as the glass blurs
-          it. A tap on it closes the menu — it is outside [data-mobile-menu]. */}
+      {/* Phones: the whole screen blurred behind the open menu, above
+          everything else — the logo included. A tap on it closes the menu:
+          it is outside [data-mobile-menu]. */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -447,40 +425,56 @@ export function BallMenu() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.28, ease: 'easeOut' }}
-            className="fixed inset-0 z-[74] sm:hidden"
+            className="fixed inset-0 z-[77] sm:hidden"
             style={GLASS_BLUR_STYLE}
           />
         )}
       </AnimatePresence>
 
-      {/* Phones: one pill that rolls down. */}
+      {/* …and the items over it, down the left. */}
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            key="menu-items"
+            data-mobile-menu
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed left-0 top-[52px] z-[78] text-left sm:hidden"
+          >
+            {MOBILE_LINKS.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    style={{ fontSize: MENU_ITEM_SIZE }}
+                    className={`${PILL_LINK} whitespace-nowrap !px-5 !py-0 leading-[1.104] ${active ? ACTIVE : INACTIVE}`}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+
+      {/* Phones: the MENU pill, a trigger that keeps its size. */}
       <nav
         aria-label="Fő navigáció"
         data-mobile-menu
-        className={`fixed top-3 z-[75] sm:hidden ${MENU_X}`}
+        className={`fixed top-3 z-[78] sm:hidden ${MENU_X}`}
       >
-        <motion.div
-          ref={pillRef}
-          className="relative"
-          initial={false}
-          animate={
-            pill.w
-              ? open && page.w
-                ? { width: page.w - MENU_OPEN_INSET, height: page.h - MENU_OPEN_INSET }
-                : { width: pill.w, height: pill.h }
-              : undefined
-          }
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="relative">
           <motion.div
             initial={false}
-            animate={{ opacity: asMenu ? 1 : 0, borderRadius: PILL_R }}
-            transition={{
-              opacity: { duration: 0.3, delay: barDelay },
-              borderRadius: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-            }}
+            animate={{ opacity: asMenu ? 1 : 0 }}
+            transition={{ duration: 0.3, delay: barDelay }}
             className={PILL_BG}
-            style={PILL_BG_STYLE}
+            style={{ ...PILL_BG_STYLE, borderRadius: PILL_R }}
           >
             <GlassPane radius={PILL_R} />
           </motion.div>
@@ -495,8 +489,7 @@ export function BallMenu() {
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              // Stays in its corner while the panel opens out to its left.
-              className={`${PILL_LINK} ml-auto flex w-fit items-center gap-[6px] whitespace-nowrap ${INACTIVE}`}
+              className={`${PILL_LINK} flex items-center gap-[6px] whitespace-nowrap ${INACTIVE}`}
             >
               Menu
               <motion.span
@@ -508,37 +501,8 @@ export function BallMenu() {
                 ▼
               </motion.span>
             </button>
-
-            <AnimatePresence initial={false}>
-              {open && (
-                <motion.ul
-                  key="items"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden pb-2 text-left"
-                >
-                  {MOBILE_LINKS.map((link) => {
-                    const active = isActive(link.href);
-                    return (
-                      <li key={link.label}>
-                        <Link
-                          href={link.href}
-                          onClick={() => setOpen(false)}
-                          style={{ fontSize: MENU_ITEM_SIZE }}
-                          className={`${PILL_LINK} whitespace-nowrap !py-0 leading-[1.03] ${active ? ACTIVE : INACTIVE}`}
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </motion.ul>
-              )}
-            </AnimatePresence>
           </motion.div>
-        </motion.div>
+        </div>
       </nav>
 
       {/* Wide screens: the full bar. */}
