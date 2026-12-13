@@ -187,8 +187,9 @@ const MOBILE_MENU_LEAD = 'pl-[10.2px]';
 const PILL_R = 15;
 
 /**
- * Opened, the phone menu runs the page's width less the 12px each side the
- * corner buttons keep, and its items are set so the longest, SERVICES, spans
+ * Opened, the phone menu covers the screen less the 12px all round the corner
+ * buttons keep, over the whole page blurred as the glass blurs, with its items
+ * down the left, and its items are set so the longest, SERVICES, spans
  * two thirds of that. Inter bold with the 0.14em tracking sets SERVICES 5.57
  * times as wide as its font size: (100vw - 24px) * 2/3 / 5.57.
  */
@@ -223,25 +224,28 @@ export function BallMenu() {
   // The closed pill's own width, so opening can animate from it to the page's
   // width and closing back again — a width can't be tweened to or from auto.
   const pillRef = useRef<HTMLDivElement>(null);
-  const [pillW, setPillW] = useState(0);
-  const [pageW, setPageW] = useState(0);
-  // Measured once, closed, before any width is set on it — and again when the
+  const [pill, setPill] = useState({ w: 0, h: 0 });
+  // The screen it opens out to, read as it opens and kept up while it is open.
+  const [page, setPage] = useState({ w: 0, h: 0 });
+  // Measured once, closed, before any size is set on it — and again when the
   // font lands, which changes it. The closed pill's content never changes.
   useLayoutEffect(() => {
     const el = pillRef.current;
     if (!el) return;
     const measure = () => {
-      if (!el.style.width) setPillW(el.offsetWidth);
+      if (!el.style.width) setPill({ w: el.offsetWidth, h: el.offsetHeight });
     };
     measure();
     void document.fonts?.ready.then(measure);
   }, []);
   useEffect(() => {
-    const sync = () => setPageW(window.innerWidth);
+    if (!open) return;
+    const sync = () =>
+      setPage({ w: document.documentElement.clientWidth, h: window.innerHeight });
     sync();
     window.addEventListener('resize', sync);
     return () => window.removeEventListener('resize', sync);
-  }, []);
+  }, [open]);
 
   const isActive = useCallback(
     (href: string) => {
@@ -432,6 +436,23 @@ export function BallMenu() {
         </div>
       </nav>
 
+      {/* Phones: the page behind the open menu, blurred as the glass blurs
+          it. A tap on it closes the menu — it is outside [data-mobile-menu]. */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="menu-veil"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+            className="fixed inset-0 z-[74] sm:hidden"
+            style={GLASS_BLUR_STYLE}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Phones: one pill that rolls down. */}
       <nav
         aria-label="Fő navigáció"
@@ -442,7 +463,13 @@ export function BallMenu() {
           ref={pillRef}
           className="relative"
           initial={false}
-          animate={pillW ? { width: open ? pageW - MENU_OPEN_INSET : pillW } : undefined}
+          animate={
+            pill.w
+              ? open && page.w
+                ? { width: page.w - MENU_OPEN_INSET, height: page.h - MENU_OPEN_INSET }
+                : { width: pill.w, height: pill.h }
+              : undefined
+          }
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           <motion.div
@@ -490,7 +517,7 @@ export function BallMenu() {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden pb-2"
+                  className="overflow-hidden pb-2 text-left"
                 >
                   {MOBILE_LINKS.map((link) => {
                     const active = isActive(link.href);
