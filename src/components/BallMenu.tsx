@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion, type Easing } from 'framer-motion';
@@ -187,6 +187,15 @@ const MOBILE_MENU_LEAD = 'pl-[10.2px]';
 const PILL_R = 15;
 const PILL_R_OPEN = PILL_R / 2;
 
+/**
+ * Opened, the phone menu runs the page's width less the 12px each side the
+ * corner buttons keep, and its items are set so the longest, SERVICES, spans
+ * two thirds of that. Inter bold with the 0.14em tracking sets SERVICES 5.57
+ * times as wide as its font size: (100vw - 24px) * 2/3 / 5.57.
+ */
+const MENU_OPEN_INSET = 24;
+const MENU_ITEM_SIZE = 'calc((100vw - 24px) * 0.1197)';
+
 const BALL = 16;
 const BALL_COLOR = '#ffffff';
 /** Ball centre, in px above the viewport bottom. Must match the `ball` rect in
@@ -212,6 +221,28 @@ export function BallMenu() {
 
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // The closed pill's own width, so opening can animate from it to the page's
+  // width and closing back again — a width can't be tweened to or from auto.
+  const pillRef = useRef<HTMLDivElement>(null);
+  const [pillW, setPillW] = useState(0);
+  const [pageW, setPageW] = useState(0);
+  // Measured once, closed, before any width is set on it — and again when the
+  // font lands, which changes it. The closed pill's content never changes.
+  useLayoutEffect(() => {
+    const el = pillRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (!el.style.width) setPillW(el.offsetWidth);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+  }, []);
+  useEffect(() => {
+    const sync = () => setPageW(window.innerWidth);
+    sync();
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
+  }, []);
 
   const isActive = useCallback(
     (href: string) => {
@@ -408,7 +439,13 @@ export function BallMenu() {
         data-mobile-menu
         className={`fixed top-3 z-[75] sm:hidden ${MENU_X}`}
       >
-        <div className="relative">
+        <motion.div
+          ref={pillRef}
+          className="relative"
+          initial={false}
+          animate={pillW ? { width: open ? pageW - MENU_OPEN_INSET : pillW } : undefined}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
           <motion.div
             initial={false}
             animate={{ opacity: asMenu ? 1 : 0, borderRadius: open ? PILL_R_OPEN : PILL_R }}
@@ -432,7 +469,8 @@ export function BallMenu() {
               type="button"
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
-              className={`${PILL_LINK} flex items-center gap-[6px] ${INACTIVE}`}
+              // Stays in its corner while the panel opens out to its left.
+              className={`${PILL_LINK} ml-auto flex w-fit items-center gap-[6px] whitespace-nowrap ${INACTIVE}`}
             >
               Menu
               <motion.span
@@ -453,7 +491,7 @@ export function BallMenu() {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
+                  className="overflow-hidden pb-2"
                 >
                   {MOBILE_LINKS.map((link) => {
                     const active = isActive(link.href);
@@ -462,7 +500,8 @@ export function BallMenu() {
                         <Link
                           href={link.href}
                           onClick={() => setOpen(false)}
-                          className={`${PILL_LINK} ${active ? ACTIVE : INACTIVE}`}
+                          style={{ fontSize: MENU_ITEM_SIZE }}
+                          className={`${PILL_LINK} whitespace-nowrap !py-[0.12em] leading-[1.15] ${active ? ACTIVE : INACTIVE}`}
                         >
                           {link.label}
                         </Link>
@@ -473,7 +512,7 @@ export function BallMenu() {
               )}
             </AnimatePresence>
           </motion.div>
-        </div>
+        </motion.div>
       </nav>
 
       {/* Wide screens: the full bar. */}
