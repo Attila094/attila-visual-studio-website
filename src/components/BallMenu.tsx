@@ -181,11 +181,10 @@ const CONTACT_X = 'left-3 sm:left-6';
  */
 const MOBILE_MENU_LEAD = 'pl-[10.2px]';
 
-/** Phone menu pill corners. Closed it is a capsule — at the bar's 30px height
- *  that is an effective 15px radius; opened, the corners come in to half that
- *  so the rolled-down panel reads as a card rather than a stretched pill. */
+/** Phone menu pill corners: a capsule closed — at the bar's 30px height an
+ *  effective 15px radius — and the same 15px opened, so the panel it rolls
+ *  down into keeps the pill's corners. */
 const PILL_R = 15;
-const PILL_R_OPEN = PILL_R / 2;
 
 /**
  * Opened, the phone menu runs the page's width less the 12px each side the
@@ -448,7 +447,7 @@ export function BallMenu() {
         >
           <motion.div
             initial={false}
-            animate={{ opacity: asMenu ? 1 : 0, borderRadius: open ? PILL_R_OPEN : PILL_R }}
+            animate={{ opacity: asMenu ? 1 : 0, borderRadius: PILL_R }}
             transition={{
               opacity: { duration: 0.3, delay: barDelay },
               borderRadius: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
@@ -456,7 +455,7 @@ export function BallMenu() {
             className={PILL_BG}
             style={PILL_BG_STYLE}
           >
-            <GlassPane radius={open ? PILL_R_OPEN : PILL_R} />
+            <GlassPane radius={PILL_R} />
           </motion.div>
           <motion.div
             style={{ pointerEvents: asMenu ? 'auto' : 'none' }}
@@ -501,7 +500,7 @@ export function BallMenu() {
                           href={link.href}
                           onClick={() => setOpen(false)}
                           style={{ fontSize: MENU_ITEM_SIZE }}
-                          className={`${PILL_LINK} whitespace-nowrap !py-[0.12em] leading-[1.15] ${active ? ACTIVE : INACTIVE}`}
+                          className={`${PILL_LINK} whitespace-nowrap !py-0 leading-[1.03] ${active ? ACTIVE : INACTIVE}`}
                         >
                           {link.label}
                         </Link>
