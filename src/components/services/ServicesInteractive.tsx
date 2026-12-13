@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Anton, Montserrat, Poppins } from 'next/font/google';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import { services, type Service, type ServiceItem } from '@/content/services';
 import { PanTrack } from '@/components/PanTrack';
 import { morphSpring } from '@/lib/motion';
@@ -55,6 +55,21 @@ const PANEL_IMG_COLS: Record<number, string> = {
   3: 'md:grid-cols-3',
 };
 
+/**
+ * A tap on a phone. The tile flips on to the next of the service's images and
+ * a line rises into the space above its name, one every FACET_STEP_MS, the
+ * lines stacking down from the top of the tile. Each flip is two halves: the
+ * picture turns edge-on, is swapped, and turns back.
+ */
+const FACET_STEP_MS = 1500;
+/** One shared empty list, so a service with no images is a stable dependency. */
+const NO_IMAGES: readonly string[] = [];
+const FLIP_HALF_S = 0.22;
+const FACET_RISE_S = 1;
+/** A facet line's height, as a share of the screen's width. The type is 3.7vw:
+ *  the longest line, "madártávlat / aerial shot", fits beside the tile at 3.87. */
+const FACET_LINE_VW = 5.5;
+
 function cardLayoutId(serviceId: string, label: string) {
   return `service-card-${serviceId}-${label}`;
 }
@@ -70,6 +85,7 @@ function ServiceCard({
   number,
   dockRef,
   phone,
+  active,
   onOpen,
 }: {
   service: Service;
@@ -77,11 +93,81 @@ function ServiceCard({
   /** Its place in its own category, as the phone layout prints it: "01". */
   number: string;
   dockRef: (el: HTMLSpanElement | null) => void;
-  /** On a phone the panel grows out of the tile alone, not the whole row. */
   phone: boolean;
+  /** Phone only: tapped, and running through its facets. */
+  active: boolean;
   onOpen: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+
+  // ── The phone's tap: flips and rising lines ──────────────────────────────
+  const facets = item.facets ?? [];
+  const flips = item.panelImages ?? NO_IMAGES;
+  const steps = facets.length || flips.length;
+  const [step, setStep] = useState(-1);
+  useEffect(() => {
+    if (!active || !steps) {
+      setStep(-1);
+      return;
+    }
+    // Fetched now, so no flip turns back round onto an empty tile.
+    flips.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+    setStep(0);
+    const ids = Array.from({ length: steps - 1 }, (_, i) =>
+      window.setTimeout(() => setStep(i + 1), (i + 1) * FACET_STEP_MS),
+    );
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [active, steps, flips]);
+
+  // The picture the tile should be showing, and the one it is: they differ
+  // only for the length of a flip.
+  const target = step >= 0 && flips.length ? flips[step % flips.length] : null;
+  const [shown, setShown] = useState<string | null>(null);
+  const shownRef = useRef<string | null>(null);
+  const turn = useMotionValue(0);
+  useEffect(() => {
+    if (target === shownRef.current) return;
+    let live = true;
+    const first = animate(turn, 90, { duration: FLIP_HALF_S, ease: 'easeIn' });
+    let second: ReturnType<typeof animate> | null = null;
+    void first.then(() => {
+      if (!live) return;
+      shownRef.current = target;
+      setShown(target);
+      turn.set(-90);
+      second = animate(turn, 0, { duration: FLIP_HALF_S, ease: 'easeOut' });
+    });
+    return () => {
+      live = false;
+      first.stop();
+      second?.stop();
+    };
+  }, [target, turn]);
+
+  // The lane the lines rise through: from the top of the tile down to the
+  // top of the name, whose box is what they come up from behind.
+  const rowRef = useRef<HTMLButtonElement>(null);
+  const colRef = useRef<HTMLSpanElement>(null);
+  const [lane, setLane] = useState({ bottom: 0, height: 0, line: 0 });
+  useEffect(() => {
+    const row = rowRef.current;
+    const col = colRef.current;
+    if (!row || !col || !facets.length) return;
+    const measure = () =>
+      setLane({
+        bottom: col.offsetHeight,
+        height: row.offsetHeight - col.offsetHeight,
+        line: (window.innerWidth * FACET_LINE_VW) / 100,
+      });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    ro.observe(col);
+    return () => ro.disconnect();
+  }, [facets.length]);
 
   const play = useCallback(() => {
     const el = video.current;
@@ -100,8 +186,12 @@ function ServiceCard({
 
   return (
     <motion.button
+      ref={rowRef}
       type="button"
       layoutId={phone ? undefined : cardLayoutId(service.id, item.label)}
+      // Taps inside a running card are its own toggle, not a tap outside.
+      {...(active ? { 'data-service-panel': true } : {})}
+      aria-pressed={phone && steps ? active : undefined}
       onClick={onOpen}
       onHoverStart={item.video ? play : undefined}
       onHoverEnd={item.video ? stop : undefined}
@@ -116,9 +206,7 @@ function ServiceCard({
       className="group relative block w-full text-left"
     >
       <motion.span
-        layoutId={phone ? cardLayoutId(service.id, item.label) : undefined}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        style={{ backgroundColor: CARD }}
+        style={{ backgroundColor: CARD, rotateY: turn, transformPerspective: 900 }}
         className="relative block aspect-[1/1.43] w-[44%] overflow-hidden rounded-xl transition-[filter] duration-300 group-hover:brightness-110 sm:w-full"
       >
         {item.pan ? (
@@ -151,6 +239,15 @@ function ServiceCard({
             className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           />
         )}
+        {shown && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={shown}
+            alt=""
+            decoding="async"
+            className="absolute inset-0 z-[1] h-full w-full object-cover"
+          />
+        )}
       </motion.span>
       <span
         className={`${montserrat.className} mt-2 hidden break-words text-xs lowercase leading-snug text-white/85 sm:block sm:text-sm`}
@@ -169,7 +266,7 @@ function ServiceCard({
         <span className="w-[44%] shrink-0 pb-[2.5%] pr-[2.5%] text-right text-[13.5vw] font-bold leading-[0.8] tracking-[-0.02em] text-[#bdbdbd]">
           {number}
         </span>
-        <span className="min-w-0 flex-1 pb-[0.3vw] pl-3">
+        <span ref={colRef} className="min-w-0 flex-1 pb-[0.3vw] pl-3">
           <span
             data-service-name
             className="block whitespace-nowrap text-[6vw] font-medium uppercase leading-[1.05] text-white"
@@ -183,6 +280,34 @@ function ServiceCard({
           )}
         </span>
       </span>
+
+      {/* Phone only: the facet lines. Each starts just under the lane's
+          bottom edge — behind the name — and rises to its own line, the first
+          to the top of the tile and each after it under the last. */}
+      {facets.length > 0 && (
+        <span
+          aria-hidden={!active}
+          style={{ bottom: lane.bottom }}
+          className={`${montserrat.className} pointer-events-none absolute left-[44%] right-0 top-0 overflow-hidden sm:hidden`}
+        >
+          <AnimatePresence>
+            {facets.slice(0, step + 1).map((f, i) => (
+              <motion.span
+                key={f.hu}
+                initial={{ y: lane.height - i * lane.line }}
+                animate={{ y: 0 }}
+                exit={{ opacity: 0, transition: { duration: 0.3 } }}
+                transition={{ duration: FACET_RISE_S, ease: [0.22, 1, 0.36, 1] }}
+                style={{ top: `${i * FACET_LINE_VW}vw` }}
+                className="absolute left-3 right-0 whitespace-nowrap text-[3.7vw] lowercase leading-[5.5vw]"
+              >
+                <span className="text-white/85">{f.hu}</span>
+                <span className="text-white/35"> / {f.en}</span>
+              </motion.span>
+            ))}
+          </AnimatePresence>
+        </span>
+      )}
     </motion.button>
   );
 }
@@ -569,27 +694,18 @@ export function ServicesInteractive() {
                         dockRefs.current[ci][ii] = el;
                       }}
                       phone={phone}
-                      onOpen={() => setOpen({ serviceId: s.id, label: it.label })}
+                      active={phone && open?.serviceId === s.id && open.label === it.label}
+                      // On a phone a tap runs the card in place, and a second
+                      // tap stops it; wider screens open the panel.
+                      onOpen={() =>
+                        setOpen((o) =>
+                          phone && o?.serviceId === s.id && o.label === it.label
+                            ? null
+                            : { serviceId: s.id, label: it.label },
+                        )
+                      }
                     />
 
-                    {/* On a phone the panel opens over its own row alone: it
-                        grows sideways out of the tile to the row's full width
-                        and keeps the tile's height. Under the heading stack
-                        (z-50), so a row scrolled up beneath it stays hidden. */}
-                    {phone && (
-                      <div className="pointer-events-none absolute inset-0 z-40">
-                        <AnimatePresence>
-                          {open?.serviceId === s.id && open.label === it.label && item && (
-                            <ServicePanel
-                              key="panel"
-                              service={s}
-                              item={item}
-                              layoutId={cardLayoutId(s.id, it.label)}
-                            />
-                          )}
-                        </AnimatePresence>
-                      </div>
-                    )}
                   </li>
                 ))}
               </ul>

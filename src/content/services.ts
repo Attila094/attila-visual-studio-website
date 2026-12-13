@@ -27,6 +27,9 @@ export interface ServiceItem {
   name?: string;
   /** The quiet English line under that name on a phone. */
   en?: string;
+  /** What a tap on a phone runs through, one line every 1.5s, Hungarian and
+   *  English. Each line flips the tile on to the next of `panelImages`. */
+  facets?: readonly { hu: string; en: string }[];
 }
 
 /** Everything under `Thumbnails - services`, re-encoded for the web. */
@@ -56,6 +59,12 @@ export const services: Service[] = [
         label: 'Kültéri',
         name: 'Kültéri látvány',
         en: 'exterior visualization',
+        facets: [
+          { hu: 'épületek', en: 'buildings' },
+          { hu: 'homlokzatok', en: 'facades' },
+          { hu: 'közterek', en: 'public spaces' },
+          { hu: 'madártávlat', en: 'aerial shot' },
+        ],
         title: 'Kültéri látványterv',
         blurb:
           'Építészeti vízió életre keltése. Épületek formavilágának, homlokzati kialakításának, anyaghasználatának, és környezetének, atmoszférájának bemutatásával.',
