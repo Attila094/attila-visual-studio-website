@@ -170,7 +170,10 @@ function ServiceCard({
           {number}
         </span>
         <span className="min-w-0 flex-1 pb-[0.3vw] pl-3">
-          <span className="block break-words text-[6vw] font-medium uppercase leading-[1.05] text-white">
+          <span
+            data-service-name
+            className="block whitespace-nowrap text-[6vw] font-medium uppercase leading-[1.05] text-white"
+          >
             {item.name ?? item.label}
           </span>
           {item.en && (
@@ -388,6 +391,19 @@ export function ServicesInteractive() {
         const text = range.getBoundingClientRect().width;
         if (!text || !room) return;
         h.style.fontSize = `${(parseFloat(getComputedStyle(h).fontSize) * room) / text}px`;
+      });
+      // A row's name stays on one line beside its tile: one that would run
+      // past the screen's edge is set smaller, just enough to fit, and the
+      // rest keep the full size.
+      listRef.current?.querySelectorAll<HTMLElement>('[data-service-name]').forEach((n) => {
+        n.style.fontSize = '';
+        if (!phone) return;
+        const col = n.parentElement;
+        // The column's content box: its left padding is the gap to the tile.
+        const room = col ? col.clientWidth - parseFloat(getComputedStyle(col).paddingLeft) : 0;
+        const text = n.scrollWidth;
+        if (!room || text <= room) return;
+        n.style.fontSize = `${(parseFloat(getComputedStyle(n).fontSize) * room) / text}px`;
       });
     };
     fit();
