@@ -158,18 +158,18 @@ function ServiceCard({
         {item.label}
       </span>
 
-      {/* Phone only: the big number over the tile's bottom-left corner, the
-          name and its English line beside it, all sitting on the tile's foot.
+      {/* Phone only: the big number in the tile's bottom-right corner, the
+          name and its English line beside the tile, all on the tile's foot.
           `data-dock` is what the heading stack watches to take the row in. */}
       <span
         ref={dockRef}
         data-dock
         className={`${montserrat.className} pointer-events-none absolute inset-x-0 bottom-0 flex items-end sm:hidden`}
       >
-        <span className="w-[27%] shrink-0 pl-[2%] text-[13.5vw] font-bold leading-[0.8] tracking-[-0.02em] text-[#bdbdbd]">
+        <span className="w-[44%] shrink-0 pb-[2.5%] pr-[2.5%] text-right text-[13.5vw] font-bold leading-[0.8] tracking-[-0.02em] text-[#bdbdbd]">
           {number}
         </span>
-        <span className="min-w-0 flex-1 pb-[0.3vw]">
+        <span className="min-w-0 flex-1 pb-[0.3vw] pl-3">
           <span className="block break-words text-[6vw] font-medium uppercase leading-[1.05] text-white">
             {item.name ?? item.label}
           </span>
