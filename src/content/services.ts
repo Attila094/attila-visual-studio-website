@@ -98,8 +98,8 @@ export const services: Service[] = [
       },
       {
         label: 'Animáció',
-        name: 'Animált látvány',
-        en: 'animated visualization',
+        name: 'Animáció',
+        en: 'animation',
         title: 'Animált látványterv',
         image: `${MEDIA}/animacio.webp`,
         video: `${MEDIA}/animacio.mp4`,
