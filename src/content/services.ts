@@ -81,8 +81,8 @@ export const services: Service[] = [
       },
       {
         label: 'Panoráma',
-        name: 'VR/AR panoráma túra',
-        en: 'VR/AR panoramic tour',
+        name: 'Panoráma túra',
+        en: 'panoramic tour',
         facets: [
           { hu: '360 fokos panoráma látvány', en: '360 panoramic visualization' },
           { hu: 'Panoráma túra', en: 'panoramic tour' },
@@ -90,7 +90,7 @@ export const services: Service[] = [
           { hu: 'változtatható megvilágítással', en: 'changeable lights' },
           { hu: 'változtatható berendezéssel', en: 'changeable layout' },
         ],
-        title: 'VR/AR panoráma túra',
+        title: 'Panoráma túra',
         image: `${MEDIA}/panorama.webp`,
         pan: `${MEDIA}/panorama-pan.webp`,
         panorama: `${MEDIA}/panorama-01-360.webp`,
