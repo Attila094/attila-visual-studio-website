@@ -66,9 +66,17 @@ const FACET_STEP_MS = 1500;
 const NO_IMAGES: readonly string[] = [];
 const FLIP_HALF_S = 0.22;
 const FACET_RISE_S = 1;
-/** A facet line's height, as a share of the screen's width. The type is 3.7vw:
- *  the longest line, "madártávlat / aerial shot", fits beside the tile at 3.87. */
+/** A facet line's type size and its pitch, as shares of the screen's width.
+ *  At 3.7vw the longest of Kültéri's lines, "madártávlat / aerial shot", fits
+ *  beside the tile at 3.87 — but a service is free to write longer ones, and
+ *  those are measured and fitted rather than clipped. See `lane`. */
+const FACET_TYPE_VW = 3.7;
 const FACET_LINE_VW = 5.5;
+/** The share of the row the tile takes on a phone, and the gap a facet line
+ *  keeps from whatever is to its left. Both are in the markup below; they are
+ *  named here because the lane has to be measured before it is drawn. */
+const TILE_SHARE = 0.44;
+const FACET_INSET = 12;
 
 function cardLayoutId(serviceId: string, label: string) {
   return `service-card-${serviceId}-${label}`;
@@ -151,17 +159,39 @@ function ServiceCard({
   // top of the name, whose box is what they come up from behind.
   const rowRef = useRef<HTMLButtonElement>(null);
   const colRef = useRef<HTMLSpanElement>(null);
-  const [lane, setLane] = useState({ bottom: 0, height: 0, line: 0 });
+  const rulerRef = useRef<HTMLSpanElement>(null);
+  const [lane, setLane] = useState({ bottom: 0, height: 0, line: 0, wide: false, scale: 1 });
   useEffect(() => {
     const row = rowRef.current;
     const col = colRef.current;
     if (!row || !col || !facets.length) return;
-    const measure = () =>
+    const measure = () => {
+      // How wide the longest line wants to be, at the type's own size,
+      // measured off the ruler rather than guessed from a character count —
+      // these are two languages in one line and the type is not monospaced.
+      const ruler = rulerRef.current;
+      const need = ruler
+        ? Math.max(0, ...Array.from(ruler.children, (c) => (c as HTMLElement).scrollWidth))
+        : 0;
+      // Beside the tile is where the lines belong, and where they stay as
+      // long as the longest one goes in that strip. Where it does not — a
+      // service whose facets are phrases rather than single words — they take
+      // the whole row instead and shrink to fit it, and the tile dims under
+      // them for as long as they are up. Clipping them at the row's edge
+      // would hide the end of a line, and shrinking them into the strip would
+      // put six-pixel type on a phone.
+      const beside = row.offsetWidth * (1 - TILE_SHARE) - FACET_INSET;
+      const full = row.offsetWidth - FACET_INSET;
+      const wide = need > beside;
+      const scale = wide ? Math.min(1, full / Math.max(need, 1)) : 1;
       setLane({
         bottom: col.offsetHeight,
         height: row.offsetHeight - col.offsetHeight,
-        line: (window.innerWidth * FACET_LINE_VW) / 100,
+        line: (window.innerWidth * FACET_LINE_VW * scale) / 100,
+        wide,
+        scale,
       });
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(row);
@@ -207,7 +237,9 @@ function ServiceCard({
     >
       <motion.span
         style={{ backgroundColor: CARD, rotateY: turn, transformPerspective: 900 }}
-        className="relative block aspect-[1/1.43] w-[44%] overflow-hidden rounded-xl transition-[filter] duration-300 group-hover:brightness-110 sm:w-full"
+        className={`relative block aspect-[1/1.43] w-[44%] overflow-hidden rounded-xl transition-[filter] duration-300 group-hover:brightness-110 sm:w-full ${
+          lane.wide && step >= 0 ? 'brightness-[0.3]' : ''
+        }`}
       >
         {item.pan ? (
           <PanTrack src={item.pan} />
@@ -285,28 +317,50 @@ function ServiceCard({
           bottom edge — behind the name — and rises to its own line, the first
           to the top of the tile and each after it under the last. */}
       {facets.length > 0 && (
-        <span
-          aria-hidden={!active}
-          style={{ bottom: lane.bottom }}
-          className={`${montserrat.className} pointer-events-none absolute left-[44%] right-0 top-0 overflow-hidden sm:hidden`}
-        >
-          <AnimatePresence>
-            {facets.slice(0, step + 1).map((f, i) => (
-              <motion.span
-                key={f.hu}
-                initial={{ y: lane.height - i * lane.line }}
-                animate={{ y: 0 }}
-                exit={{ opacity: 0, transition: { duration: 0.3 } }}
-                transition={{ duration: FACET_RISE_S, ease: [0.22, 1, 0.36, 1] }}
-                style={{ top: `${i * FACET_LINE_VW}vw` }}
-                className="absolute left-3 right-0 whitespace-nowrap text-[3.7vw] lowercase leading-[5.5vw]"
-              >
-                <span className="text-white/85">{f.hu}</span>
-                <span className="text-white/35"> / {f.en}</span>
-              </motion.span>
+        <>
+          {/* Off the page and never read: the same lines at their own size,
+              which is the only honest way to ask how wide they want to be.
+              Zero height and clipped, so it is a measurement and not a row. */}
+          <span
+            ref={rulerRef}
+            aria-hidden
+            className={`${montserrat.className} pointer-events-none invisible absolute left-0 top-0 block h-0 overflow-hidden text-[3.7vw] lowercase sm:hidden`}
+          >
+            {facets.map((f) => (
+              <span key={f.hu} className="block whitespace-nowrap">
+                {f.hu} / {f.en}
+              </span>
             ))}
-          </AnimatePresence>
-        </span>
+          </span>
+          <span
+            aria-hidden={!active}
+            style={{
+              bottom: lane.bottom,
+              fontSize: `${FACET_TYPE_VW * lane.scale}vw`,
+              lineHeight: `${FACET_LINE_VW * lane.scale}vw`,
+            }}
+            className={`${montserrat.className} pointer-events-none absolute right-0 top-0 overflow-hidden sm:hidden ${
+              lane.wide ? 'left-0' : 'left-[44%]'
+            }`}
+          >
+            <AnimatePresence>
+              {facets.slice(0, step + 1).map((f, i) => (
+                <motion.span
+                  key={f.hu}
+                  initial={{ y: lane.height - i * lane.line }}
+                  animate={{ y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.3 } }}
+                  transition={{ duration: FACET_RISE_S, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ top: `${i * FACET_LINE_VW * lane.scale}vw` }}
+                  className="absolute left-3 right-0 whitespace-nowrap lowercase"
+                >
+                  <span className="text-white/85">{f.hu}</span>
+                  <span className="text-white/35"> / {f.en}</span>
+                </motion.span>
+              ))}
+            </AnimatePresence>
+          </span>
+        </>
       )}
     </motion.button>
   );
