@@ -102,4 +102,18 @@ export const vizAnimations: VizAnimation[] = [
     src: '/media/viz/animation/helikon-cover.mp4',
     poster: '/media/viz/animation/helikon-cover.webp',
   },
+  // Added since, from `projects/Video`. Both are 3:4 portrait where the
+  // Helikon clip is 16:9, so the row is deliberately ragged rather than
+  // cropped — these are vertical films and a letterbox would throw away the
+  // top and bottom of every shot. Re-encoded at h264 crf 23: the Balaton
+  // short down from 1440 to 1080 wide (a tile is 670 at most, 1352 open),
+  // the Újpest film kept at its native 960.
+  {
+    src: '/media/viz/animation/balaton.mp4',
+    poster: '/media/viz/animation/balaton.webp',
+  },
+  {
+    src: '/media/viz/animation/ujpest-film.mp4',
+    poster: '/media/viz/animation/ujpest-film.webp',
+  },
 ];
