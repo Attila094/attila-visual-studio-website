@@ -38,14 +38,26 @@ import { shouldBypassOptimizer } from '@/lib/image';
  * was a drag or a click — otherwise every drag that ends over a picture would
  * also open it.
  */
+/**
+ * The band's height, at any width and whatever is in it — the real stills and
+ * the empty plates are one row, and only their widths differ.
+ *
+ * It lives here because `band` is a size of this component, and <ImagesBand>
+ * borrows it back for the plates it draws before a project has any pictures.
+ */
+export const BAND_H = 'h-44 sm:h-56 lg:h-64';
+
 export function Gallery({
   images,
   one = false,
   blend = false,
+  band = false,
 }: {
   images: ArchImage[];
   one?: boolean;
   blend?: boolean;
+  /** The strip under the hero: the same row at the band's smaller height. */
+  band?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const drag = useRef({ down: false, startX: 0, startScroll: 0, moved: 0 });
@@ -143,7 +155,9 @@ export function Gallery({
                 ? `group relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden ${
                     blend ? '' : 'bg-white/[0.04]'
                   }`
-                : 'group relative h-[46vh] shrink-0 overflow-hidden bg-white/[0.06] lg:h-[62vh]'
+                : `group relative shrink-0 overflow-hidden bg-white/[0.06] ${
+                    band ? BAND_H : 'h-[46vh] lg:h-[62vh]'
+                  }`
             }
             style={one ? undefined : { aspectRatio: `${img.width} / ${img.height}` }}
           >
@@ -153,8 +167,18 @@ export function Gallery({
               fill
               // One-up fills the column it is in, which is three of the page's
               // five; the row's tallest box is 62vh, and on a tall desktop
-              // screen an upright render in it is around 700px across.
-              sizes={one ? '(min-width: 768px) 60vw, 100vw' : '(min-width: 1024px) 60vh, 46vh'}
+              // screen an upright render in it is around 700px across. The
+              // band is 256px tall at most, so its widest box asks for about
+              // 345 — far under the render it is cut from, which is the whole
+              // point of going through the optimiser rather than shipping the
+              // source.
+              sizes={
+                one
+                  ? '(min-width: 768px) 60vw, 100vw'
+                  : band
+                    ? '(min-width: 1024px) 345px, (min-width: 640px) 300px, 240px'
+                    : '(min-width: 1024px) 60vh, 46vh'
+              }
               unoptimized={shouldBypassOptimizer(img.src)}
               draggable={false}
               className={

@@ -292,19 +292,23 @@ const RAD_VIEWS: ArchImage[] = [
 ];
 
 /**
- * Balaton's renders, straight from the project folder: the four outsides in
- * their own numbering, then the seven insides in theirs. Every one is 1440x1920
- * as it comes, and the names are the files' own — `ext-01` is `Balaton_ext_01`.
+ * Balaton's renders, straight from the project folder: the outsides in their
+ * own numbering, then the seven insides in theirs. The names are the files'
+ * own — `ext-01` is `Balaton_ext_01` — and each keeps the size it came at,
+ * which is 1440x1920 for the JPEGs and 1792x2390 for `ext-05`, the one PNG.
+ *
+ * `ext-01` is last rather than first. It is the long view of the house in the
+ * landscape, and it closes the set better than it opens one.
  *
  * One list, used twice. The band above the sections and 05 Látványok are the
  * same set seen at two sizes, and nothing here argues for showing a different
  * selection in each.
  */
 const BALATON_VIEWS: ArchImage[] = [
-  balatonStill('ext-01', 1440, 1920, 'A ház a domboldalon, alkonyi égbolt alatt, magas fű és fák között'),
   balatonStill('ext-02', 1440, 1920, 'A hosszanti homlokzat a medence felől, a kőburkolatú alépítményen ülő sötét tömeggel'),
   balatonStill('ext-03', 1440, 1920, 'Az éles oromfal szemből, alatta a nyitott terasz és a medence'),
   balatonStill('ext-04', 1440, 1920, 'A medence napozóágyakkal, mögötte a ház a kert felől'),
+  balatonStill('ext-05', 1792, 2390, 'Az oromfal a réten át, reggeli ellenfényben, a konzolos erkéllyel'),
   balatonStill('int-01', 1440, 1920, 'Az étkező a magas nyeregtető alatt, fekete asztallal és három korong alakú lámpával'),
   balatonStill('int-02', 1440, 1920, 'A konyhapult mentén a nappali és a függönyös üvegfal felé'),
   balatonStill('int-03', 1440, 1920, 'A nappali a fekete kandallócsővel, mögötte az étkező és a kertre nyíló üvegfal'),
@@ -312,6 +316,7 @@ const BALATON_VIEWS: ArchImage[] = [
   balatonStill('int-05', 1440, 1920, 'A bőrkanapé a nyeregtető alatt, háttérben a konyhával'),
   balatonStill('int-06', 1440, 1920, 'A polcos fal és a kandalló, a konyhasziget felől nézve'),
   balatonStill('int-07', 1440, 1920, 'A megvilágított konyhai munkapult a sötét faburkolat előtt'),
+  balatonStill('ext-01', 1440, 1920, 'A ház a domboldalon, alkonyi égbolt alatt, magas fű és fák között'),
 ];
 
 /**

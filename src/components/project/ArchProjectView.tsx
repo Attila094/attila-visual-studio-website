@@ -13,7 +13,7 @@ import {
   type ArchVideo,
 } from '@/content/architectureProjects';
 import { FrameSequence, ScrubScene, Staged } from './ScrubScene';
-import { Gallery } from './Gallery';
+import { BAND_H, Gallery } from './Gallery';
 import { TourEntry } from '@/components/tour/TourEntry';
 import { getTour } from '@/content/tours';
 import { shouldBypassOptimizer } from '@/lib/image';
@@ -413,51 +413,36 @@ function SectionNav({ project }: { project: ArchProject }) {
  */
 const BAND_SHAPES = ['4 / 3', '3 / 4', '4 / 3', '4 / 3', '3 / 4', '4 / 3', '3 / 4', '3 / 4'];
 
-/** One height for the band at any width, whatever is in it: the plates and the
- *  real stills are the same row, and only their widths differ. */
-const BAND_H = 'h-44 sm:h-56 lg:h-64';
-
+/**
+ * The strip of stills under the hero.
+ *
+ * It is <Gallery> at the band's height rather than a row of its own, so a
+ * picture here opens full screen exactly as the same picture does in 05
+ * Látványok — same lightbox, same arrows, same drag-is-not-a-click rule. The
+ * layout is unchanged: the two rows were already the same element with the
+ * same drag, and only the box height differed.
+ *
+ * The plates stay here, because a project with no pictures has nothing to
+ * hand a gallery.
+ */
 function ImagesBand({ project }: { project: ArchProject }) {
   const images = project.strip ?? [];
   return (
     <div className="px-[5px] py-[5px]">
-      <DragRow>
-        {images.length > 0
-          ? images.map((img) => (
-              // The box takes the render's own proportions, so an upright shot
-              // of a room stands upright in the row and nothing is cropped to
-              // make the band tidy. It is also the shape the row holds open
-              // while the file is still coming, which is why the dimensions
-              // travel with the picture.
-              <div
-                key={img.src}
-                className={`relative ${BAND_H} shrink-0 overflow-hidden bg-white/[0.06]`}
-                style={{ aspectRatio: `${img.width} / ${img.height}` }}
-              >
-                <Image
-                  src={img.src}
-                  alt={img.alt}
-                  fill
-                  // The band is 256px tall at its tallest, so the widest of
-                  // these sets about 345 — a long way under the render it is
-                  // cut from, which is the whole point of going through the
-                  // optimiser rather than shipping the source.
-                  sizes="(min-width: 1024px) 345px, (min-width: 640px) 300px, 240px"
-                  unoptimized={shouldBypassOptimizer(img.src)}
-                  draggable={false}
-                  className="pointer-events-none object-cover"
-                />
-              </div>
-            ))
-          : BAND_SHAPES.map((shape, i) => (
-              <div
-                key={i}
-                aria-hidden
-                className={`${BAND_H} shrink-0 bg-white/[0.06]`}
-                style={{ aspectRatio: shape }}
-              />
-            ))}
-      </DragRow>
+      {images.length > 0 ? (
+        <Gallery images={images} band />
+      ) : (
+        <DragRow>
+          {BAND_SHAPES.map((shape, i) => (
+            <div
+              key={i}
+              aria-hidden
+              className={`${BAND_H} shrink-0 bg-white/[0.06]`}
+              style={{ aspectRatio: shape }}
+            />
+          ))}
+        </DragRow>
+      )}
     </div>
   );
 }
