@@ -712,19 +712,31 @@ const BELSOEPITESZET: ArchProject[] = [
   },
 ];
 
-/** Both lists, flat — what the route's `generateStaticParams` builds from. */
+/** Both lists, flat — every project the menu shows. */
 export const architectureProjects: ArchProject[] = [...EPITESZET, ...BELSOEPITESZET];
+
+/**
+ * The projects that have a page of their own — what the route's
+ * `generateStaticParams` and the sitemap build from.
+ *
+ * An entry carrying `linksTo` opens somebody else's page: Rád's kitchen is
+ * part of the Rád house, and both tiles lead to the house. Giving it a route
+ * as well would build a page that nothing on the site links to, so it gets
+ * none, and asking for its URL directly is a 404 like any other address that
+ * is not a page here.
+ */
+const archPages: ArchProject[] = architectureProjects.filter((p) => !p.linksTo);
 
 export function getArchProjectsBySection(section: ArchSection): ArchProject[] {
   return architectureProjects.filter((p) => p.section === section);
 }
 
 export function getArchProjectBySlug(slug: string): ArchProject | undefined {
-  return architectureProjects.find((p) => p.slug === slug);
+  return archPages.find((p) => p.slug === slug);
 }
 
 export function getAllArchSlugs(): string[] {
-  return architectureProjects.map((p) => p.slug);
+  return archPages.map((p) => p.slug);
 }
 
 /** The route a menu entry points at. One place, so the list and the tiles

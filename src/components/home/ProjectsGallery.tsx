@@ -328,7 +328,8 @@ function ArchitectSection({
  * They used to be two arrays in this file, which is how the menu ended up
  * listing twelve projects while only two of them had anywhere to go. One list
  * now feeds the lines, the tiles, the routes and `generateStaticParams`, so a
- * project cannot appear in the menu without a page existing for it.
+ * project cannot appear in the menu without somewhere to go — its own page,
+ * or, where it carries `linksTo`, the page of the project it belongs to.
  */
 const toEntries = (projects: ArchProject[]): ArchitectEntry[] =>
   projects.map(({ name, slug, cover, linksTo }) => ({
