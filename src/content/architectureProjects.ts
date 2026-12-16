@@ -254,6 +254,7 @@ const radView = stillsFrom('epiteszet/rad-latvanyok');
 const balatonStill = stillsFrom('epiteszet/balaton');
 const ujpestStill = stillsFrom('belsoepiteszet/ujpest');
 const hevizStill = stillsFrom('belsoepiteszet/heviz');
+const rokusPhoto = stillsFrom('belsoepiteszet/pecs-rokus');
 
 /**
  * Rád's 05 Látványok: every render in the project folder whose name says
@@ -341,6 +342,32 @@ const HEVIZ_VIEWS: ArchImage[] = [
   hevizStill('a109-bathroom', 1440, 1920, 'Az A109 fürdője: bordázott sötét fal, ovális tükör és márványlapos mosdópult'),
   hevizStill('b302-bathroom', 1440, 1920, 'A B302 fürdője fekete bordázott fallal, kerek tükörrel és fekete törölközőszárítóval'),
   hevizStill('b303-bathroom', 1440, 1920, 'A B303 fürdője két mosdóval, lécezett faburkolattal és üvegezett zuhanyzóval'),
+];
+
+/**
+ * Pécs — Rókus: photographs of the finished flat, not renders.
+ *
+ * The folder names them by camera number, which says nothing about what is in
+ * the frame, so each is renamed for the room it shows and the set is ordered
+ * as a walk through the flat — entrance, kitchen, living room, bedroom,
+ * bathroom. The camera numbers, for anyone going back to the originals:
+ * hall-01 P1001431, hall-02 P1001424, kitchen-01 P1001065,
+ * kitchen-02 P1001050, living-01 P1001329, living-02 P1001341,
+ * bedroom-01 P1001370, bath-01 P1001033, bath-02 P1001034.
+ *
+ * `Rokus cover.jpg` is the picture already serving as the cover, so it is not
+ * repeated here.
+ */
+const ROKUS_VIEWS: ArchImage[] = [
+  rokusPhoto('hall-01', 1280, 1920, 'A belépő a lakásba: fehér fal, sötét ajtószárnyak, szürke öntött padló'),
+  rokusPhoto('hall-02', 1280, 1920, 'A közlekedő a bejárati ajtó felé, oldalt a nyitott gardróbfülkével'),
+  rokusPhoto('kitchen-01', 1280, 1920, 'A konyha fekete frontokkal, fa munkapulttal és zöld magasszekrényekkel'),
+  rokusPhoto('kitchen-02', 1280, 1920, 'A fa pultos reggelizősarok az ablaknál, két fekete bárszékkel'),
+  rokusPhoto('living-01', 1920, 1280, 'A nappali az erkélyajtó felé, szürke sarokkanapéval'),
+  rokusPhoto('living-02', 1280, 1920, 'A nappali a kanapé felől, a két fekete függesztett lámpával'),
+  rokusPhoto('bedroom-01', 1280, 1920, 'A hálószoba fehér tolóajtós szekrénnyel és szürke ágytakaróval'),
+  rokusPhoto('bath-01', 1280, 1920, 'A fürdő zöld zuhanyfüggönnyel és fekete falpanellel'),
+  rokusPhoto('bath-02', 1260, 1920, 'Zuhanyrészlet: fekete csaptelep és fejzuhany a fehér mozaikcsempén'),
 ];
 
 /**
@@ -671,6 +698,8 @@ const BELSOEPITESZET: ArchProject[] = [
     location: 'Pécs',
     cover: coverOf('belsoepiteszet/pecs-rokus', 1600, 2400),
     alt: 'Pécs, Rókus belsőépítészeti látványterv',
+    strip: ROKUS_VIEWS,
+    media: { latvanyok: [ROKUS_VIEWS] },
   },
   {
     slug: 'belsoepiteszet-pecs-petrus',
