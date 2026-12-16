@@ -463,6 +463,15 @@ const EPITESZET: ArchProject[] = [
     ],
   },
   {
+    slug: 'epiteszet-balaton',
+    section: 'epiteszet',
+    name: 'Balaton',
+    title: 'Balaton',
+    location: 'Balaton',
+    cover: coverOf('epiteszet/balaton', 1440, 1920),
+    alt: 'Balatoni építészeti látványterv',
+  },
+  {
     slug: 'epiteszet-szuglo',
     section: 'epiteszet',
     name: 'Szugló',
@@ -479,15 +488,6 @@ const EPITESZET: ArchProject[] = [
     location: 'Hertelend',
     cover: coverOf('epiteszet/hertelend', 2400, 1099),
     alt: 'Hertelend építészeti látványterv',
-  },
-  {
-    slug: 'epiteszet-balaton',
-    section: 'epiteszet',
-    name: 'Balaton',
-    title: 'Balaton',
-    location: 'Balaton',
-    cover: coverOf('epiteszet/balaton', 1440, 1920),
-    alt: 'Balatoni építészeti látványterv',
   },
   {
     slug: 'epiteszet-budapest-hosszuret',
