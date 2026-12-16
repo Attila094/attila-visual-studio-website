@@ -614,15 +614,6 @@ const BELSOEPITESZET: ArchProject[] = [
     media: { latvanyok: [UJPEST_STILLS] },
   },
   {
-    slug: 'belsoepiteszet-pecs-rokus',
-    section: 'belsoepiteszet',
-    name: 'Pécs - Rókus',
-    title: 'Pécs — Rókus',
-    location: 'Pécs',
-    cover: coverOf('belsoepiteszet/pecs-rokus', 1600, 2400),
-    alt: 'Pécs, Rókus belsőépítészeti látványterv',
-  },
-  {
     slug: 'belsoepiteszet-rad',
     section: 'belsoepiteszet',
     name: 'Rád',
@@ -645,6 +636,15 @@ const BELSOEPITESZET: ArchProject[] = [
     location: 'Hévíz',
     cover: coverOf('belsoepiteszet/heviz', 1600, 1600),
     alt: 'Hévízi belsőépítészeti látványterv',
+  },
+  {
+    slug: 'belsoepiteszet-pecs-rokus',
+    section: 'belsoepiteszet',
+    name: 'Pécs - Rókus',
+    title: 'Pécs — Rókus',
+    location: 'Pécs',
+    cover: coverOf('belsoepiteszet/pecs-rokus', 1600, 2400),
+    alt: 'Pécs, Rókus belsőépítészeti látványterv',
   },
   {
     slug: 'belsoepiteszet-pecs-petrus',
