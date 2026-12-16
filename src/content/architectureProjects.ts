@@ -253,6 +253,7 @@ const radDrawing = stillsFrom('epiteszet/rad-rajzok');
 const radView = stillsFrom('epiteszet/rad-latvanyok');
 const balatonStill = stillsFrom('epiteszet/balaton');
 const ujpestStill = stillsFrom('belsoepiteszet/ujpest');
+const hevizStill = stillsFrom('belsoepiteszet/heviz');
 
 /**
  * Rád's 05 Látványok: every render in the project folder whose name says
@@ -317,6 +318,29 @@ const BALATON_VIEWS: ArchImage[] = [
   balatonStill('int-06', 1440, 1920, 'A polcos fal és a kandalló, a konyhasziget felől nézve'),
   balatonStill('int-07', 1440, 1920, 'A megvilágított konyhai munkapult a sötét faburkolat előtt'),
   balatonStill('ext-01', 1440, 1920, 'A ház a domboldalon, alkonyi égbolt alatt, magas fű és fák között'),
+];
+
+/**
+ * Hévíz, from the project folder: nine renders of three apartments — A307,
+ * B302 and B303 — plus the A405 bedroom.
+ *
+ * Grouped by flat rather than by file name, so that the two views of one
+ * kitchen stay next to each other, and the bathrooms close the set together.
+ * The cover is the living room and is not repeated here.
+ *
+ * One list, used twice: the band above the sections and 05 Látványok are the
+ * same set at two sizes.
+ */
+const HEVIZ_VIEWS: ArchImage[] = [
+  hevizStill('a307-kitchen', 1920, 1440, 'Az A307 konyhája és étkezője: fekete márványfal, fölötte üveggömbös lámpasor, előtte bordázott asztalok'),
+  hevizStill('01', 1440, 1920, 'A kerek bordázott étkezőasztal az A307-ben, fölötte a hosszú, gömbös függeszték'),
+  hevizStill('04', 1920, 1440, 'A B302 étkezője: márványlapos nagy asztal, mögötte a sötét faburkolat és a fehér konyha'),
+  hevizStill('b302-kitchen-detail', 1440, 1920, 'A B302 fehér konyhája a szürke kárpitos székek mögül, az üvegezett ajtó fényében'),
+  hevizStill('b303-kitchen-2', 1920, 1920, 'A B303 konyhája bárszékes szigettel, oldalt a teraszra nyíló üvegfallal'),
+  hevizStill('a405-szoba', 1920, 1920, 'Az A405 hálószobája fekete márvány fejvégfallal és gömbös csillárral'),
+  hevizStill('a109-bathroom', 1440, 1920, 'Az A109 fürdője: bordázott sötét fal, ovális tükör és márványlapos mosdópult'),
+  hevizStill('b302-bathroom', 1440, 1920, 'A B302 fürdője fekete bordázott fallal, kerek tükörrel és fekete törölközőszárítóval'),
+  hevizStill('b303-bathroom', 1440, 1920, 'A B303 fürdője két mosdóval, lécezett faburkolattal és üvegezett zuhanyzóval'),
 ];
 
 /**
@@ -636,6 +660,8 @@ const BELSOEPITESZET: ArchProject[] = [
     location: 'Hévíz',
     cover: coverOf('belsoepiteszet/heviz', 1600, 1600),
     alt: 'Hévízi belsőépítészeti látványterv',
+    strip: HEVIZ_VIEWS,
+    media: { latvanyok: [HEVIZ_VIEWS] },
   },
   {
     slug: 'belsoepiteszet-pecs-rokus',
