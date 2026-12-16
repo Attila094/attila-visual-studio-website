@@ -1,19 +1,18 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { vizAnimations, vizPanoramas, vizStills } from '@/content/visualization';
+import { vizAnimations, vizPanorama, vizStills } from '@/content/visualization';
+import { getTour } from '@/content/tours';
 import { morphSpring } from '@/lib/motion';
 import { MASONRY_GAP, masonryRowSpan } from '@/lib/masonry';
 
-/** WebGL: it can't render on the server, and three.js has no business in the
- *  page bundle until a panorama is actually opened. */
-const PanoramaSphere = dynamic(
-  () => import('@/components/PanoramaSphere').then((m) => m.PanoramaSphere),
-  { ssr: false },
-);
+/** The viewer — Photo Sphere Viewer, three.js and their CSS — is a chunk of
+ *  its own, fetched when the panorama is clicked or hovered and not before. */
+const loadTourOverlay = () => import('@/components/tour/TourOverlay');
+const TourOverlay = dynamic(loadTourOverlay, { ssr: false });
 
 /**
  * What a still tile is actually as wide as.
@@ -59,15 +58,16 @@ const FILTERS: { id: Filter; label: string }[] = [
 /**
  * "01 Építészeti vizualizáció" — three sets behind one filter bar.
  *
- * Still and Panoramic share an interaction: a two-column grid where one tile at
- * a time opens across the full width, and a click anywhere outside it closes it
- * again. For a panorama that open state is also what mounts the drag-to-look
- * sphere, so only ever one WebGL context is alive no matter how many renders
- * are in the set.
+ * Still is a two-column masonry where one tile at a time opens across the full
+ * width, and a click anywhere outside it closes it again. Panoramic is a single
+ * image that opens Rád's 360 tour, and Animation a short grid of clips.
  */
 export function VisualizationGallery() {
   const [filter, setFilter] = useState<Filter>('still');
   const [open, setOpen] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const prefetchTour = useCallback(() => void loadTourOverlay(), []);
+  const panoTour = getTour(vizPanorama.tour);
 
   // Switching sets closes whatever was open — its tile is gone.
   useEffect(() => setOpen(null), [filter]);
@@ -184,47 +184,42 @@ export function VisualizationGallery() {
         </div>
       )}
 
-      {filter === 'panoramic' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {vizPanoramas.map((pano) => {
-            const isOpen = open === pano.src;
-            return (
-              <motion.div
-                key={pano.src}
-                layout
-                {...(isOpen ? { 'data-viz-open': true } : {})}
-                transition={morphSpring}
-                className={isOpen ? 'sm:col-span-2' : ''}
-              >
-                {isOpen ? (
-                  // The sphere replaces the flat tile rather than sitting on
-                  // top of it: it mounts here and nowhere else, so the context
-                  // dies with the tile. Closing is the click outside — the
-                  // viewer owns every drag inside its own frame.
-                  <PanoramaSphere src={pano.src} poster={pano.poster} className="rounded-lg" />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setOpen(pano.src)}
-                    aria-label="360°-os panoráma megnyitása"
-                    className="relative block aspect-[2/1] w-full overflow-hidden rounded-lg bg-white/[0.03]"
-                  >
-                    <Image
-                      src={pano.poster}
-                      alt="360°-os panoráma látványterv"
-                      fill
-                      sizes="(min-width: 768px) 30vw, (min-width: 640px) 46vw, 100vw"
-                      className="object-cover"
-                    />
-                    <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 text-[0.6rem] uppercase tracking-[0.3em] text-white/70">
-                      360°
-                    </span>
-                  </button>
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
+      {filter === 'panoramic' && panoTour && (
+        <>
+          <button
+            type="button"
+            onClick={() => setTourOpen(true)}
+            onPointerEnter={prefetchTour}
+            onFocus={prefetchTour}
+            aria-label={`${vizPanorama.alt} — 360°-os bejárás megnyitása`}
+            // Fully round ends: on a 2:1 frame the browser clamps the radius
+            // to half the short side, which is half the height — the shape
+            // asked for, held by the aspect ratio rather than by a number
+            // that would have to be kept in step with the width.
+            className="group relative block w-full overflow-hidden rounded-full bg-white/[0.03]"
+            style={{ aspectRatio: `${vizPanorama.width} / ${vizPanorama.height}` }}
+          >
+            <Image
+              src={vizPanorama.src}
+              alt={vizPanorama.alt}
+              fill
+              sizes="(min-width: 1440px) 1352px, (min-width: 640px) calc(100vw - 88px), calc(100vw - 24px)"
+              quality={STILL_QUALITY}
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            />
+            <span className="pointer-events-none absolute bottom-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-white transition group-hover:bg-ink/80 sm:text-[11px]">
+              <span aria-hidden="true">360°</span> Bejárás
+            </span>
+          </button>
+
+          {tourOpen && (
+            <TourOverlay
+              tour={panoTour}
+              startScene={vizPanorama.scene}
+              onClose={() => setTourOpen(false)}
+            />
+          )}
+        </>
       )}
 
       {filter === 'animation' && (

@@ -14,12 +14,24 @@ export interface VizStill {
   height: number;
 }
 
+/**
+ * The Panoramic set is one image, and it is a door rather than a picture: the
+ * flat equirectangular render of Rád's living room, which opens the project's
+ * own 360 tour at that room. The tour is the real thing — it walks between
+ * rooms and switches materials — so a grid of standalone spheres beside it was
+ * showing the lesser version of the same work.
+ */
 export interface VizPanorama {
-  /** The equirectangular texture the sphere is mapped with. */
+  /** The flat render shown on the page. */
   src: string;
-  /** A flat still of the same render: the grid tile, and the frame the viewer
-   *  holds until its texture is ready. */
-  poster: string;
+  width: number;
+  height: number;
+  alt: string;
+  /** The tour this opens, by its id in `tours.ts`… */
+  tour: string;
+  /** …and the room it opens into — the same arrival as that room's spot on
+   *  the tour's own cover. */
+  scene: string;
 }
 
 export interface VizAnimation {
@@ -88,18 +100,14 @@ export const vizStills: VizStill[] = [
   { src: '/media/viz/still/island-01-0.webp', width: 960, height: 1280 },
 ];
 
-export const vizPanoramas: VizPanorama[] = [
-  { src: '/media/viz/panoramic/a204-nappali.webp', poster: '/media/viz/panoramic/a204-nappali-poster.webp' },
-  { src: '/media/viz/panoramic/a206-nappali.webp', poster: '/media/viz/panoramic/a206-nappali-poster.webp' },
-  { src: '/media/viz/panoramic/a209-nappali.webp', poster: '/media/viz/panoramic/a209-nappali-poster.webp' },
-  { src: '/media/viz/panoramic/a307-nappali.webp', poster: '/media/viz/panoramic/a307-nappali-poster.webp' },
-  { src: '/media/viz/panoramic/a307-night.webp', poster: '/media/viz/panoramic/a307-night-poster.webp' },
-  { src: '/media/viz/panoramic/a405-nappali.webp', poster: '/media/viz/panoramic/a405-nappali-poster.webp' },
-  { src: '/media/viz/panoramic/b303-furdo.webp', poster: '/media/viz/panoramic/b303-furdo-poster.webp' },
-  { src: '/media/viz/panoramic/b405-furdo.webp', poster: '/media/viz/panoramic/b405-furdo-poster.webp' },
-  { src: '/media/viz/panoramic/b406-nappali.webp', poster: '/media/viz/panoramic/b406-nappali-poster.webp' },
-  { src: '/media/viz/panoramic/b406-szoba.webp', poster: '/media/viz/panoramic/b406-szoba-poster.webp' },
-];
+export const vizPanorama: VizPanorama = {
+  src: '/media/viz/panoramic/rad-livingroom-360.webp',
+  width: 2560,
+  height: 1280,
+  alt: 'A rádi ház nappalija, 360 fokban kiterítve',
+  tour: 'rad',
+  scene: 'nappali',
+};
 
 export const vizAnimations: VizAnimation[] = [
   // Portraits first, then the one landscape clip — <VisualizationGallery>
