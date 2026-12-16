@@ -251,6 +251,7 @@ const radDrawing = stillsFrom('epiteszet/rad-rajzok');
  * two different pictures.
  */
 const radView = stillsFrom('epiteszet/rad-latvanyok');
+const balatonStill = stillsFrom('epiteszet/balaton');
 const ujpestStill = stillsFrom('belsoepiteszet/ujpest');
 
 /**
@@ -288,6 +289,29 @@ const RAD_VIEWS: ArchImage[] = [
   // The folder's `15`, under the name the strip gave it. Last, because that
   // is where its number puts it.
   radStill('interior-05', 2250, 3000, 'Esti fény a nappali olvasósarkában'),
+];
+
+/**
+ * Balaton's renders, straight from the project folder: the four outsides in
+ * their own numbering, then the seven insides in theirs. Every one is 1440x1920
+ * as it comes, and the names are the files' own — `ext-01` is `Balaton_ext_01`.
+ *
+ * One list, used twice. The band above the sections and 05 Látványok are the
+ * same set seen at two sizes, and nothing here argues for showing a different
+ * selection in each.
+ */
+const BALATON_VIEWS: ArchImage[] = [
+  balatonStill('ext-01', 1440, 1920, 'A ház a domboldalon, alkonyi égbolt alatt, magas fű és fák között'),
+  balatonStill('ext-02', 1440, 1920, 'A hosszanti homlokzat a medence felől, a kőburkolatú alépítményen ülő sötét tömeggel'),
+  balatonStill('ext-03', 1440, 1920, 'Az éles oromfal szemből, alatta a nyitott terasz és a medence'),
+  balatonStill('ext-04', 1440, 1920, 'A medence napozóágyakkal, mögötte a ház a kert felől'),
+  balatonStill('int-01', 1440, 1920, 'Az étkező a magas nyeregtető alatt, fekete asztallal és három korong alakú lámpával'),
+  balatonStill('int-02', 1440, 1920, 'A konyhapult mentén a nappali és a függönyös üvegfal felé'),
+  balatonStill('int-03', 1440, 1920, 'A nappali a fekete kandallócsővel, mögötte az étkező és a kertre nyíló üvegfal'),
+  balatonStill('int-04', 1440, 1920, 'A konyhasziget fapulttal, fölötte a korong alakú lámpák sora'),
+  balatonStill('int-05', 1440, 1920, 'A bőrkanapé a nyeregtető alatt, háttérben a konyhával'),
+  balatonStill('int-06', 1440, 1920, 'A polcos fal és a kandalló, a konyhasziget felől nézve'),
+  balatonStill('int-07', 1440, 1920, 'A megvilágított konyhai munkapult a sötét faburkolat előtt'),
 ];
 
 /**
@@ -470,6 +494,8 @@ const EPITESZET: ArchProject[] = [
     location: 'Balaton',
     cover: coverOf('epiteszet/balaton', 1440, 1920),
     alt: 'Balatoni építészeti látványterv',
+    strip: BALATON_VIEWS,
+    media: { latvanyok: [BALATON_VIEWS] },
   },
   {
     slug: 'epiteszet-szuglo',
