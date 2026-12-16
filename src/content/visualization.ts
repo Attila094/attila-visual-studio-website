@@ -25,6 +25,10 @@ export interface VizPanorama {
 export interface VizAnimation {
   src: string;
   poster: string;
+  /** The clip's own pixels. Read only to tell portrait from landscape: a
+   *  landscape clip is laid across both columns so the grid stays square. */
+  width: number;
+  height: number;
 }
 
 export const vizStills: VizStill[] = [
@@ -98,22 +102,28 @@ export const vizPanoramas: VizPanorama[] = [
 ];
 
 export const vizAnimations: VizAnimation[] = [
-  {
-    src: '/media/viz/animation/helikon-cover.mp4',
-    poster: '/media/viz/animation/helikon-cover.webp',
-  },
-  // Added since, from `projects/Video`. Both are 3:4 portrait where the
-  // Helikon clip is 16:9, so the row is deliberately ragged rather than
-  // cropped — these are vertical films and a letterbox would throw away the
-  // top and bottom of every shot. Re-encoded at h264 crf 23: the Balaton
-  // short down from 1440 to 1080 wide (a tile is 670 at most, 1352 open),
-  // the Újpest film kept at its native 960.
+  // Portraits first, then the one landscape clip — <VisualizationGallery>
+  // gives a landscape clip both columns, so this order is what keeps the rows
+  // flush: two 3:4 tiles of equal height, then a full-width 16:9 beneath them.
+  // Re-encoded from `projects/Video` at h264 crf 23: the Balaton short down
+  // from 1440 to 1080 wide (a tile is 670 at most, 1352 open), the Újpest film
+  // kept at its native 960.
   {
     src: '/media/viz/animation/balaton.mp4',
     poster: '/media/viz/animation/balaton.webp',
+    width: 1080,
+    height: 1440,
   },
   {
     src: '/media/viz/animation/ujpest-film.mp4',
     poster: '/media/viz/animation/ujpest-film.webp',
+    width: 960,
+    height: 1280,
+  },
+  {
+    src: '/media/viz/animation/helikon-cover.mp4',
+    poster: '/media/viz/animation/helikon-cover.webp',
+    width: 1280,
+    height: 720,
   },
 ];

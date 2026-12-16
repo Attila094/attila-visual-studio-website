@@ -228,7 +228,7 @@ export function VisualizationGallery() {
       )}
 
       {filter === 'animation' && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
           {vizAnimations.map((clip) => (
             <video
               key={clip.src}
@@ -239,7 +239,15 @@ export function VisualizationGallery() {
               // Only the poster travels until the visitor presses play.
               preload="none"
               aria-label="Építészeti animáció"
-              className="block h-auto w-full rounded-lg bg-white/[0.03]"
+              // A landscape clip takes the whole row. Left in a column it is
+              // barely half the height of the 3:4 films beside it, and the
+              // cell it can't fill reads as a hole in the grid; across both
+              // columns it fills its row exactly. Cropping to a common shape
+              // was the alternative, and it would cut the top and bottom out
+              // of every vertical film.
+              className={`block h-auto w-full rounded-lg bg-white/[0.03] ${
+                clip.width > clip.height ? 'md:col-span-2' : ''
+              }`}
             />
           ))}
         </div>
